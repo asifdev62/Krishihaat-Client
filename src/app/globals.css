@@ -1,1 +1,80 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-foreground: var(--brand-gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-fraunces), Georgia, "Times New Roman", serif;
+}
+
+@theme static {
+  --container-page: 80rem;
+  --container-reading: 42rem;
+  --spacing-section-sm: 3rem;
+  --spacing-section-md: 4.5rem;
+  --spacing-section-lg: 6rem;
+}
+
+:root {
+  color-scheme: light;
+
+  --radius: 0.625rem;
+
+  --background: #faf7ef;
+  --foreground: #1e2d24;
+  --card: #fffdf7;
+  --card-foreground: #1e2d24;
+  --popover: #fffdf7;
+  --popover-foreground: #1e2d24;
+  --primary: #1f5137;
+  --primary-foreground: #fffdf7;
+  --secondary: #e4ece3;
+  --secondary-foreground: #1f3a2b;
+  --muted: #eef2ea;
+  --muted-foreground: #5c6e61;
+  --accent: #f3e9d2;
+  --accent-foreground: #3d321b;
+  --brand-gold: #c79a3b;
+  --brand-gold-foreground: #1e2d24;
+  --destructive: #b42318;
+  --border: #d9e0d5;
+  --input: #d9e0d5;
+  --ring: #1f5137;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}

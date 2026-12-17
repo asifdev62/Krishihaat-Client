@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
+import { Fraunces, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-fraunces",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-manrope",
+});
 
 export const metadata: Metadata = {
   title: "KrishiHaat",
@@ -11,7 +24,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${manrope.variable}`}
+    >
       <body>{children}</body>
     </html>
   );
