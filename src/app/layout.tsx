@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
+import { Navbar } from "@/components/layout/navbar";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -28,7 +29,10 @@ export default function RootLayout({
       lang="en"
       className={`${fraunces.variable} ${manrope.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <Navbar />
+        {children}
+      </body>
     </html>
   );
 }
