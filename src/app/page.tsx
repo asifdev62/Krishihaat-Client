@@ -1,8 +1,9 @@
+import { HeroSection } from "@/components/home/hero-section";
+
 export default function Home() {
   return (
     <main>
-      <h1>KrishiHaat</h1>
-      <p>Project scaffolding is ready.</p>
+      <HeroSection />
     </main>
   );
 }
