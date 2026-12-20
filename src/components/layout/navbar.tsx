@@ -140,6 +140,7 @@ type AccountMenuProps = {
   isSigningOut: boolean;
   signOutError: string | null;
   onSignOut: () => Promise<void>;
+  onNavigate?: () => void;
 };
 
 function AccountMenu({
@@ -148,6 +149,7 @@ function AccountMenu({
   isSigningOut,
   signOutError,
   onSignOut,
+  onNavigate,
 }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
@@ -304,20 +306,18 @@ function AccountMenu({
 
           <div role="separator" className="my-1 h-px bg-border" />
 
-          <button
-            type="button"
+          <Link
+            href="/profile"
             role="menuitem"
-            aria-disabled="true"
-            disabled
-            title="Profile page is not available yet"
-            className="flex w-full cursor-not-allowed items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground opacity-60"
+            onClick={() => {
+              setIsOpen(false);
+              onNavigate?.();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
           >
             <UserIcon className="size-4 shrink-0" />
             <span>My Profile</span>
-            <span className="ml-auto text-[0.65rem] font-semibold tracking-wide uppercase">
-              Soon
-            </span>
-          </button>
+          </Link>
 
           <button
             type="button"
@@ -466,6 +466,7 @@ export function Navbar() {
               isSigningOut={isSigningOut}
               signOutError={signOutError}
               onSignOut={handleSignOut}
+              onNavigate={closeMenu}
             />
           ) : (
             <>
@@ -507,6 +508,7 @@ export function Navbar() {
               isSigningOut={isSigningOut}
               signOutError={signOutError}
               onSignOut={handleSignOut}
+              onNavigate={closeMenu}
             />
           ) : null}
 
