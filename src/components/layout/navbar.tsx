@@ -146,7 +146,7 @@ export function Navbar() {
 
         <div className="ml-auto hidden items-center gap-1.5 lg:ml-0 lg:flex lg:justify-self-end">
           <Link
-            href="/login"
+            href="/sign-in"
             className={cn(
               buttonVariants({ variant: "ghost", size: "lg" }),
               focusRing,
@@ -156,7 +156,7 @@ export function Navbar() {
             Login
           </Link>
           <Link
-            href="/register"
+            href="/sign-up"
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
               focusRing,
@@ -218,7 +218,7 @@ export function Navbar() {
 
           <div className="mt-3 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
             <Link
-              href="/login"
+              href="/sign-in"
               onClick={closeMenu}
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
@@ -229,7 +229,7 @@ export function Navbar() {
               Login
             </Link>
             <Link
-              href="/register"
+              href="/sign-up"
               onClick={closeMenu}
               className={cn(
                 buttonVariants({ variant: "default", size: "lg" }),
