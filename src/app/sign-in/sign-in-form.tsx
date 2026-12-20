@@ -1,0 +1,298 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { signIn } from "@/lib/auth-client";
+
+type FormValues = {
+  email: string;
+  password: string;
+};
+
+type FieldErrors = Partial<Record<keyof FormValues, string>>;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+        className="size-5"
+      >
+        <path
+          d="M20.5 3.5C12.8 4 7.4 7.4 6.2 13.3c-.4 2.1.2 3.9 1.4 5.1 1.3 1.3 3.1 1.8 5.1 1.2 6.2-1.6 8.6-7.3 7.8-16.1Z"
+          fill="currentColor"
+        />
+        <path
+          d="M5 20c2.8-4.3 6.6-7.2 11.5-9.3"
+          stroke="var(--primary)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function validate(values: FormValues): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmedEmail = values.email.trim();
+
+  if (!trimmedEmail) {
+    errors.email = "Email is required.";
+  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    errors.email = "Enter a valid email address.";
+  }
+
+  if (!values.password) {
+    errors.password = "Password is required.";
+  }
+
+  return errors;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <p id={id} className="mt-1.5 text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
+export function SignInForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  function clearError(field: keyof FormValues) {
+    setErrors((previous) => {
+      if (!previous[field]) {
+        return previous;
+      }
+
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const values: FormValues = { email, password };
+    const nextErrors = validate(values);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { error } = await signIn.email({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setFormError(
+          error.message ||
+            "We couldn't sign you in. Please check your email and password and try again."
+        );
+        return;
+      }
+
+      setPassword("");
+      router.push("/");
+      router.refresh();
+    } catch {
+      setFormError(
+        "We couldn't reach the authentication service. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="bg-background">
+      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <Card className="w-full max-w-lg gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
+          <CardHeader className="items-center justify-items-center gap-2 border-b border-border px-6 py-6 text-center sm:px-8">
+            <div className="mb-2 flex items-center justify-center gap-2.5">
+              <BrandMark />
+              <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
+                KrishiHaat
+              </span>
+            </div>
+            <CardTitle className="font-heading text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
+              Sign in to your account
+            </CardTitle>
+            <CardDescription className="text-sm leading-6 text-muted-foreground">
+              Enter your email and password to continue.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="px-6 py-6 sm:px-8">
+            <form
+              noValidate
+              onSubmit={handleSubmit}
+              className="space-y-5"
+              aria-busy={isSubmitting}
+            >
+              {formError ? (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+                >
+                  {formError}
+                </div>
+              ) : null}
+
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  Email address
+                </label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    clearError("email");
+                  }}
+                  disabled={isSubmitting}
+                  placeholder="you@example.com"
+                  aria-invalid={Boolean(errors.email) || undefined}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  className="h-10 px-3"
+                />
+                <FieldError id="email-error" message={errors.email} />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      clearError("password");
+                    }}
+                    disabled={isSubmitting}
+                    placeholder="Enter your password"
+                    aria-invalid={Boolean(errors.password) || undefined}
+                    aria-describedby={
+                      errors.password ? "password-error" : undefined
+                    }
+                    className="h-10 px-3 pr-16"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-controls="password"
+                    aria-pressed={showPassword}
+                    className={cn(
+                      "absolute top-1/2 right-2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                      focusRing
+                    )}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <FieldError id="password-error" message={errors.password} />
+              </div>
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                className={cn(
+                  "h-11 w-full px-5 text-base",
+                  focusRing
+                )}
+              >
+                {isSubmitting ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                    />
+                    Signing in...
+                  </>
+                ) : (
+                  "Sign in"
+                )}
+              </Button>
+            </form>
+          </CardContent>
+
+          <CardFooter className="justify-center border-t border-border bg-muted/50 px-6 py-4 text-sm text-muted-foreground">
+            <span>
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/sign-up"
+                className={cn(
+                  "font-semibold text-primary underline-offset-4 hover:underline",
+                  focusRing
+                )}
+              >
+                Sign up
+              </Link>
+            </span>
+          </CardFooter>
+        </Card>
+      </div>
+    </main>
+  );
+}
