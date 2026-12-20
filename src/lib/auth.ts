@@ -2,14 +2,32 @@ import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
-const client = new MongoClient("mongodb://localhost:27017/database");
+function getRequiredEnv(name: string): string {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    throw new Error(
+      `Authentication configuration error: missing required environment variable "${name}".`
+    );
+  }
+
+  return value;
+}
+
+const mongodbUrl = getRequiredEnv("MONGODB_URL");
+const authSecret = getRequiredEnv("BETTER_AUTH_SECRET");
+const authBaseUrl = getRequiredEnv("BETTER_AUTH_URL");
+
+const client = new MongoClient(mongodbUrl);
 const db = client.db();
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
-    emailAndPassword: { 
-    enabled: true, 
-  }, 
+  secret: authSecret,
+  baseURL: authBaseUrl,
+  emailAndPassword: {
+    enabled: true,
+  },
 });
