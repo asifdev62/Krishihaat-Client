@@ -168,11 +168,13 @@ export function SignUpForm() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await signUp.email({
+      const signUpPayload = {
         name: name.trim(),
         email: email.trim(),
         password,
-      });
+        accountType,
+      };
+      const { error } = await signUp.email(signUpPayload);
 
       if (error) {
         setFormError(
