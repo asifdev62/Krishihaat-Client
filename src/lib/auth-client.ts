@@ -4,10 +4,11 @@ import {
   jwtClient,
 } from "better-auth/client/plugins";
 import type { auth } from "@/lib/auth";
+import { env } from "@/lib/env";
 
 export const authClient = createAuthClient({
   /** The base URL of the server (optional if you're using the same domain) */
-  baseURL: process.env.NEXT_PUBLIC_SITE_URL,
+  baseURL: env.siteUrl,
   plugins: [jwtClient(), inferAdditionalFields<typeof auth>()],
 });
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cn } from "cn";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { authClient, useSession } from "@/lib/auth-client";
 
@@ -22,34 +23,6 @@ function isActiveRoute(pathname: string, href: string) {
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function BrandMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-        className="size-5"
-      >
-        <path
-          d="M20.5 3.5C12.8 4 7.4 7.4 6.2 13.3c-.4 2.1.2 3.9 1.4 5.1 1.3 1.3 3.1 1.8 5.1 1.2 6.2-1.6 8.6-7.3 7.8-16.1Z"
-          fill="currentColor"
-        />
-        <path
-          d="M5 20c2.8-4.3 6.6-7.2 11.5-9.3"
-          stroke="var(--primary)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
-  );
 }
 
 function MenuIcon({ open }: { open: boolean }) {
@@ -420,10 +393,7 @@ export function Navbar() {
             focusRing
           )}
         >
-          <BrandMark />
-          <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
-            KrishiHaat
-          </span>
+          <BrandLogo />
         </Link>
 
         <nav

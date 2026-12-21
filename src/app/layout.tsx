@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
-import { Navbar } from "@/components/layout/navbar";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -17,6 +17,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.siteUrl),
   title: "KrishiHaat",
   description: "Farm-to-home harvest pre-order marketplace.",
 };
@@ -29,10 +30,7 @@ export default function RootLayout({
       lang="en"
       className={`${fraunces.variable} ${manrope.variable}`}
     >
-      <body>
-        <Navbar />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
