@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
+import { AuthLoadingScreen } from "@/components/auth/auth-loading";
+import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +18,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth-client";
+import {
+  buildSignUpPath,
+  getPostAuthRedirectPath,
+  normalizeUserRole,
+} from "@/lib/auth-roles";
+import { env } from "@/lib/env";
 
 type FormValues = {
   email: string;
@@ -22,6 +31,10 @@ type FormValues = {
 };
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
+
+type SignInFormProps = {
+  redirectTo?: string;
+};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,6 +69,34 @@ function BrandMark() {
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className="size-4 shrink-0"
+    >
+      <path
+        fill="#4285F4"
+        d="M21.35 11.1h-9.18v3.48h5.27c-.23 1.5-1.7 4.4-5.27 4.4a5.98 5.98 0 0 1 0-11.96c1.7 0 2.84.72 3.5 1.34l2.39-2.3C16.37 4.48 14.17 3.5 12.17 3.5a8.5 8.5 0 1 0 0 17c4.91 0 8.16-3.45 8.16-8.3 0-.56-.06-.98-.13-1.4Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12.17 20.5c2.3 0 4.22-.76 5.63-2.06l-2.69-2.08c-.73.51-1.7.87-2.94.87-2.38 0-4.4-1.58-5.12-3.76H4.25v2.15a8.5 8.5 0 0 0 7.92 4.88Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M7.05 13.47a5.1 5.1 0 0 1 0-3.24V8.08H4.25a8.5 8.5 0 0 0 0 7.54l2.8-2.15Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12.17 6.94c1.66 0 2.78.72 3.42 1.32l2.5-2.44C16.53 4.34 14.47 3.5 12.17 3.5a8.5 8.5 0 0 0-7.92 4.58l2.8 2.15c.72-2.18 2.74-3.29 5.12-3.29Z"
+      />
+    </svg>
+  );
+}
+
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
   const trimmedEmail = values.email.trim();
@@ -85,14 +126,37 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-export function SignInForm() {
+export function SignInForm({ redirectTo = "" }: SignInFormProps) {
   const router = useRouter();
+  const { user, isPending, refetch } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  const signUpHref = buildSignUpPath(redirectTo);
+
+  useEffect(() => {
+    if (isPending || !user) {
+      return;
+    }
+
+    router.replace(getPostAuthRedirectPath(user, redirectTo));
+    router.refresh();
+  }, [isPending, redirectTo, router, user]);
+
+  if (isPending || user) {
+    return (
+      <AuthLoadingScreen
+        label={
+          user ? "Redirecting to your dashboard..." : "Checking your session..."
+        }
+      />
+    );
+  }
 
   function clearError(field: keyof FormValues) {
     setErrors((previous) => {
@@ -115,34 +179,80 @@ export function SignInForm() {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
+      toast.error("Please fix the highlighted fields.");
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      const { error } = await signIn.email({
+      const { data, error } = await signIn.email({
         email: email.trim(),
         password,
       });
 
       if (error) {
-        setFormError(
+        const message =
           error.message ||
-            "We couldn't sign you in. Please check your email and password and try again."
-        );
+          "We couldn't sign you in. Please check your email and password and try again.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
 
       setPassword("");
-      router.push("/");
+      toast.success("Signed in successfully.");
+
+      const role = normalizeUserRole(
+        (data?.user as { role?: unknown } | undefined)?.role
+      );
+
+      await refetch();
+
+      router.replace(
+        getPostAuthRedirectPath({ role }, redirectTo || undefined)
+      );
       router.refresh();
     } catch {
-      setFormError(
-        "We couldn't reach the authentication service. Please try again."
-      );
+      const message =
+        "We couldn't reach the authentication service. Please try again.";
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    if (isSubmitting || isGoogleLoading) {
+      return;
+    }
+
+    setFormError(null);
+    setIsGoogleLoading(true);
+
+    try {
+      const callbackPath = redirectTo || "/dashboard";
+      const callbackURL = new URL(callbackPath, env.siteUrl).toString();
+      const { error } = await signIn.social({
+        provider: "google",
+        callbackURL,
+      });
+
+      if (error) {
+        const message =
+          error.message ||
+          "We couldn't start Google sign-in. Please try again.";
+        setFormError(message);
+        toast.error(message);
+      }
+    } catch {
+      const message =
+        "We couldn't reach the authentication service. Please try again.";
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setIsGoogleLoading(false);
     }
   }
 
@@ -170,7 +280,7 @@ export function SignInForm() {
               noValidate
               onSubmit={handleSubmit}
               className="space-y-5"
-              aria-busy={isSubmitting}
+              aria-busy={isSubmitting || isGoogleLoading}
             >
               {formError ? (
                 <div
@@ -200,7 +310,7 @@ export function SignInForm() {
                     setEmail(event.target.value);
                     clearError("email");
                   }}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleLoading}
                   placeholder="you@example.com"
                   aria-invalid={Boolean(errors.email) || undefined}
                   aria-describedby={errors.email ? "email-error" : undefined}
@@ -228,7 +338,7 @@ export function SignInForm() {
                       setPassword(event.target.value);
                       clearError("password");
                     }}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isGoogleLoading}
                     placeholder="Enter your password"
                     aria-invalid={Boolean(errors.password) || undefined}
                     aria-describedby={
@@ -256,11 +366,8 @@ export function SignInForm() {
               <Button
                 type="submit"
                 size="lg"
-                disabled={isSubmitting}
-                className={cn(
-                  "h-11 w-full px-5 text-base",
-                  focusRing
-                )}
+                disabled={isSubmitting || isGoogleLoading}
+                className={cn("h-11 w-full px-5 text-base", focusRing)}
               >
                 {isSubmitting ? (
                   <>
@@ -274,6 +381,38 @@ export function SignInForm() {
                   "Sign in"
                 )}
               </Button>
+
+              <div className="flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={isSubmitting || isGoogleLoading}
+                onClick={() => void handleGoogleSignIn()}
+                className={cn("h-11 w-full px-5 text-base", focusRing)}
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
+                    />
+                    Redirecting to Google...
+                  </>
+                ) : (
+                  <>
+                    <GoogleIcon />
+                    Continue with Google
+                  </>
+                )}
+              </Button>
             </form>
           </CardContent>
 
@@ -281,7 +420,7 @@ export function SignInForm() {
             <span>
               Don&apos;t have an account?{" "}
               <Link
-                href="/sign-up"
+                href={signUpHref}
                 className={cn(
                   "font-semibold text-primary underline-offset-4 hover:underline",
                   focusRing

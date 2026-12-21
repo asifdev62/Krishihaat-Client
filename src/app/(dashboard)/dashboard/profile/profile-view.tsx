@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -9,6 +8,10 @@ import {
   type FormEvent,
 } from "react";
 import { cn } from "cn";
+import {
+  useAuth,
+  type AuthUser,
+} from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { authClient, useSession } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -29,13 +32,6 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
-
-type ProfileUser = {
-  id: string;
-  name: string;
-  email: string;
-  image?: string | null;
-};
 
 function BrandMark() {
   return (
@@ -115,26 +111,22 @@ function ProfileAvatar({
 
 function ProfileLoading() {
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <div
-          role="status"
-          aria-label="Loading profile"
-          className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground"
-        >
-          <span
-            aria-hidden="true"
-            className="size-6 animate-spin rounded-full border-2 border-border border-t-primary"
-          />
-          <span>Loading profile...</span>
-        </div>
-      </div>
-    </main>
+    <div
+      role="status"
+      aria-label="Loading profile"
+      className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 py-16 text-sm text-muted-foreground"
+    >
+      <span
+        aria-hidden="true"
+        className="size-6 animate-spin rounded-full border-2 border-border border-t-primary"
+      />
+      <span>Loading profile...</span>
+    </div>
   );
 }
 
-function ProfileContent({ user }: { user: ProfileUser }) {
-  const { refetch } = useSession();
+function ProfileContent({ user }: { user: AuthUser }) {
+  const { refetch } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
   const [name, setName] = useState(user.name);
@@ -318,9 +310,8 @@ function ProfileContent({ user }: { user: ProfileUser }) {
   }
 
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <Card className="w-full max-w-xl gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
+    <div className="mx-auto w-full max-w-xl">
+      <Card className="w-full max-w-xl gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
           <CardHeader className="items-center justify-items-center gap-2 border-b border-border px-6 py-6 text-center sm:px-8">
             <div className="mb-1 flex items-center justify-center gap-2.5">
               <BrandMark />
@@ -523,21 +514,12 @@ function ProfileContent({ user }: { user: ProfileUser }) {
             </form>
           </CardContent>
         </Card>
-      </div>
-    </main>
+    </div>
   );
 }
 
 export function ProfileView() {
-  const router = useRouter();
-  const { data: session, isPending } = useSession();
-  const user = session?.user;
-
-  useEffect(() => {
-    if (!isPending && !user) {
-      router.replace("/sign-in");
-    }
-  }, [isPending, user, router]);
+  const { user, isPending } = useAuth();
 
   if (isPending || !user) {
     return <ProfileLoading />;

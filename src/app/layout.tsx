@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
+import { AuthProvider } from "@/components/providers/auth-provider";
+import { ToastProvider } from "@/components/providers/toast-provider";
 import { env } from "@/lib/env";
 import "./globals.css";
 
@@ -30,7 +32,10 @@ export default function RootLayout({
       lang="en"
       className={`${fraunces.variable} ${manrope.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+        <ToastProvider />
+      </body>
     </html>
   );
 }

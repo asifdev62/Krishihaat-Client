@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
-import { ProfileView } from "./profile-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "My Profile | KrishiHaat",
-  description: "View and manage your KrishiHaat account details.",
-};
-
-export default function ProfilePage() {
-  return <ProfileView />;
+export default function ProfileRedirectPage() {
+  redirect("/dashboard/profile");
 }

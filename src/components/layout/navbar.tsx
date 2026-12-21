@@ -4,9 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import {
+  useAuth,
+  type AuthUser,
+} from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { authClient, useSession } from "@/lib/auth-client";
+import { getRoleDashboardPath, ROLE_LABELS } from "@/lib/auth-roles";
 
 const navItems = [
   { label: "Home", href: "/" },
@@ -72,6 +77,27 @@ function UserIcon({ className }: { className?: string }) {
   );
 }
 
+function DashboardIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className ?? "size-4"}
+    >
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
 function SignOutIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -101,14 +127,8 @@ function LoadingSpinner() {
   );
 }
 
-type AccountUser = {
-  name: string;
-  email: string;
-  image?: string | null;
-};
-
 type AccountMenuProps = {
-  user: AccountUser;
+  user: AuthUser;
   idPrefix: string;
   isSigningOut: boolean;
   signOutError: string | null;
@@ -270,17 +290,33 @@ function AccountMenu({
         >
           <div className="px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-foreground">
-              {user.name}
+              {user.name || "KrishiHaat user"}
             </p>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
               {user.email}
             </p>
+            <span className="mt-1.5 inline-flex h-5 items-center rounded-full border border-border bg-secondary px-2 text-[0.65rem] font-semibold tracking-wide text-secondary-foreground uppercase">
+              {ROLE_LABELS[user.role]}
+            </span>
           </div>
 
           <div role="separator" className="my-1 h-px bg-border" />
 
           <Link
-            href="/profile"
+            href={getRoleDashboardPath(user.role)}
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              onNavigate?.();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+          >
+            <DashboardIcon className="size-4 shrink-0" />
+            <span>Dashboard</span>
+          </Link>
+
+          <Link
+            href="/dashboard/profile"
             role="menuitem"
             onClick={() => {
               setIsOpen(false);
@@ -329,12 +365,11 @@ function AccountMenu({
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, isPending, refetch } = useSession();
+  const { user, isPending, signOut } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const user = session?.user;
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -363,21 +398,24 @@ export function Navbar() {
     setSignOutError(null);
 
     try {
-      const { error } = await authClient.signOut();
+      const { error } = await signOut();
 
       if (error) {
-        setSignOutError(
-          error.message || "Unable to sign out. Please try again."
-        );
+        const message =
+          error.message || "Unable to sign out. Please try again.";
+        setSignOutError(message);
+        toast.error(message);
         return;
       }
 
-      await refetch();
+      toast.success("Signed out successfully.");
       closeMenu();
       router.push("/");
       router.refresh();
     } catch {
-      setSignOutError("Unable to sign out. Please try again.");
+      const message = "Unable to sign out. Please try again.";
+      setSignOutError(message);
+      toast.error(message);
     } finally {
       setIsSigningOut(false);
     }

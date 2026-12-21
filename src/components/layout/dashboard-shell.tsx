@@ -8,14 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "cn";
+import { useAuth } from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { useSession } from "@/lib/auth-client";
+import { ROLE_LABELS, type UserRole } from "@/lib/auth-roles";
 import { BrandLogo, BrandMark } from "./brand-logo";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-type DashboardRole = "user" | "operator" | "admin";
 
 type NavIconName =
   | "overview"
@@ -38,19 +37,13 @@ type NavItem = {
   icon: NavIconName;
 };
 
-const ROLE_LABELS: Record<DashboardRole, string> = {
-  user: "User",
-  operator: "Operator",
-  admin: "Admin",
-};
-
 const OVERVIEW_PATHS = new Set([
   "/dashboard/user",
   "/dashboard/operator",
   "/dashboard/admin",
 ]);
 
-const ROLE_NAVIGATION: Record<DashboardRole, readonly NavItem[]> = {
+const ROLE_NAVIGATION: Record<UserRole, readonly NavItem[]> = {
   user: [
     { label: "Overview", href: "/dashboard/user", icon: "overview" },
     { label: "My Orders", href: "/dashboard/user/orders", icon: "orders" },
@@ -91,20 +84,6 @@ const PROFILE_NAV_ITEM: NavItem = {
   href: "/dashboard/profile",
   icon: "profile",
 };
-
-type DashboardUser = {
-  name?: string | null;
-  image?: string | null;
-  role?: string | null;
-};
-
-function normalizeRole(value: unknown): DashboardRole {
-  if (value === "operator" || value === "admin") {
-    return value;
-  }
-
-  return "user";
-}
 
 function isActiveNav(pathname: string, href: string): boolean {
   if (OVERVIEW_PATHS.has(href)) {
@@ -295,7 +274,7 @@ function UserAvatar({
   );
 }
 
-function roleBadgeClassName(role: DashboardRole): string {
+function roleBadgeClassName(role: UserRole): string {
   if (role === "admin") {
     return "border-primary/20 bg-primary text-primary-foreground";
   }
@@ -309,12 +288,11 @@ function roleBadgeClassName(role: DashboardRole): string {
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { data: session, isPending } = useSession();
+  const { user, isPending } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  const user = session?.user as DashboardUser | undefined;
-  const role = normalizeRole(user?.role);
+  const role: UserRole = user?.role ?? "user";
   const roleLabel = ROLE_LABELS[role];
   const navItems = [...ROLE_NAVIGATION[role], PROFILE_NAV_ITEM];
 
