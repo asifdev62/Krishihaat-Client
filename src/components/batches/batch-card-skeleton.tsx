@@ -1,0 +1,67 @@
+import { Card } from "@/components/ui/card";
+
+type BatchGridSkeletonProps = {
+  count?: number;
+};
+
+export function BatchGridSkeleton({ count = 6 }: BatchGridSkeletonProps) {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <Card
+          key={index}
+          className="h-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-0 ring-0"
+        >
+          <div className="aspect-[4/3] w-full animate-pulse bg-muted" />
+          <div className="flex flex-1 flex-col p-5">
+            <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+            <div className="mt-2.5 h-6 w-4/5 animate-pulse rounded bg-muted" />
+            <div className="mt-2 h-6 w-3/5 animate-pulse rounded bg-muted" />
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="h-10 animate-pulse rounded bg-muted" />
+              <div className="h-10 animate-pulse rounded bg-muted" />
+            </div>
+            <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
+            <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="mt-5 h-10 w-full animate-pulse rounded-lg bg-muted" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function BatchDetailsSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading harvest details"
+      className="mx-auto w-full max-w-(--container-page) px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+    >
+      <div className="h-4 w-56 animate-pulse rounded bg-muted" />
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10">
+        <div>
+          <div className="aspect-[4/3] w-full animate-pulse rounded-2xl bg-muted" />
+          <div className="mt-6 space-y-3 rounded-2xl border border-border bg-card p-6">
+            <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-full animate-pulse rounded bg-muted" />
+            <div className="h-4 w-11/12 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+        <div className="space-y-5">
+          <div className="h-4 w-28 animate-pulse rounded bg-muted" />
+          <div className="h-9 w-full animate-pulse rounded bg-muted" />
+          <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+          <div className="h-64 w-full animate-pulse rounded-2xl bg-muted" />
+          <div className="h-40 w-full animate-pulse rounded-2xl bg-muted" />
+        </div>
+      </div>
+      <span className="sr-only">Loading harvest details...</span>
+    </div>
+  );
+}

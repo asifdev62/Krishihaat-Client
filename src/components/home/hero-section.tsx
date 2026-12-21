@@ -1,10 +1,42 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { motion, useReducedMotion, type Variants } from "motion/react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const containerVariants: Variants = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.09,
+      delayChildren: 0.04,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: "easeOut" },
+  },
+};
+
+const imageVariants: Variants = {
+  hidden: { opacity: 0, y: 24, scale: 0.98 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.6, ease: "easeOut", delay: 0.1 },
+  },
+};
 
 function LeafIcon({ className }: { className?: string }) {
   return (
@@ -30,23 +62,34 @@ function LeafIcon({ className }: { className?: string }) {
 }
 
 export function HeroSection() {
+  const reduceMotion = useReducedMotion() === true;
+
   return (
     <section
       aria-labelledby="hero-heading"
       className="overflow-hidden border-b border-border bg-background"
     >
-      <div className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24 xl:gap-16 xl:pt-20 xl:pb-28">
+      <motion.div
+        variants={containerVariants}
+        initial={reduceMotion ? false : "hidden"}
+        animate="show"
+        className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24 xl:gap-16 xl:pt-20 xl:pb-28"
+      >
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+          <motion.p
+            variants={itemVariants}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs"
+          >
             <LeafIcon className="size-4 shrink-0" />
             Farm-to-home harvests
             <span
               aria-hidden="true"
               className="size-1.5 rounded-full bg-brand-gold"
             />
-          </p>
+          </motion.p>
 
-          <h1
+          <motion.h1
+            variants={itemVariants}
             id="hero-heading"
             className="mt-6 font-heading text-4xl leading-[1.06] font-semibold tracking-tight text-foreground sm:text-5xl"
           >
@@ -54,15 +97,22 @@ export function HeroSection() {
             <span className="block text-primary">
               Straight From the Farmer
             </span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-6 max-w-(--container-reading) text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8 lg:pr-20">
+          <motion.p
+            variants={itemVariants}
+            className="mt-6 max-w-(--container-reading) text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8 lg:pr-20"
+          >
             KrishiHaat connects city buyers with verified farmer groups selling
-            their upcoming harvest before it is picked. Pre-order in kilograms
-            and pay securely online with SSLCommerz.
-          </p>
+            their upcoming harvest before it is picked. Pre-order in kilograms,
+            pay securely online, and receive fresh produce straight from the
+            source.
+          </motion.p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <motion.div
+            variants={itemVariants}
+            className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+          >
             <Link
               href="/batches"
               className={cn(
@@ -83,10 +133,13 @@ export function HeroSection() {
             >
               Sell Your Harvest
             </Link>
-          </div>
+          </motion.div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
+        <motion.div
+          variants={imageVariants}
+          className="relative mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none"
+        >
           <div
             aria-hidden="true"
             className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
@@ -95,9 +148,9 @@ export function HeroSection() {
           <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
             <Image
               src="/images/hero-basta.webp"
-              alt="A farmer standing in a sunflower field, holding a tablet while checking his harvest"
-              width={5760}
-              height={3840}
+              alt="A farmer holding a woven basket filled with freshly harvested vegetables"
+              width={1587}
+              height={1058}
               preload
               fetchPriority="high"
               sizes="(min-width: 1024px) 46vw, (min-width: 640px) 90vw, 100vw"
@@ -124,8 +177,8 @@ export function HeroSection() {
               Pre-order in kilograms and pay securely online with SSLCommerz.
             </p>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </section>
   );
 }
