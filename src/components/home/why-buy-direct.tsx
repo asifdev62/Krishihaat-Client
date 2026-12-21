@@ -61,10 +61,10 @@ export function WhyBuyDirect() {
           />
           <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
             <Image
-              src="/images/hero-harvest.jpg"
-              alt="A farmer standing in a green field, reviewing his harvest plan on a tablet"
-              width={2250}
-              height={1500}
+              src="/images/whykrishihaat.jpg"
+              alt="Aerial view of lush green farmland with greenhouse clusters and crop fields"
+              width={736}
+              height={736}
               sizes="(min-width: 1024px) 46vw, 100vw"
               className="h-auto w-full object-cover"
             />
