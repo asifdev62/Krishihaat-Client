@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { CropFormDialog } from "@/components/admin/crop-form-dialog";
@@ -58,24 +58,33 @@ export function AdminCropsView() {
   );
   const [dialogState, setDialogState] = useState<CropDialogState>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminCrop | null>(null);
-  const [pendingToggleId, setPendingToggleId] = useState<string | null>(null);
+  const [statusTarget, setStatusTarget] = useState<AdminCrop | null>(null);
+  const [isToggling, setIsToggling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const togglePendingRef = useRef(false);
+  const deletePendingRef = useRef(false);
 
-  async function handleToggleActive(crop: AdminCrop) {
-    if (pendingToggleId) {
+  async function handleToggleConfirm() {
+    const target = statusTarget;
+
+    if (!target || togglePendingRef.current) {
       return;
     }
 
-    setPendingToggleId(crop._id);
+    togglePendingRef.current = true;
+    setIsToggling(true);
+    setStatusError(null);
 
     try {
-      const updated = await updateCrop(crop._id, {
-        isActive: !crop.isActive,
+      const updated = await updateCrop(target._id, {
+        isActive: !target.isActive,
       });
       toast.success(
         `"${updated.name}" was ${updated.isActive ? "activated" : "deactivated"}.`
       );
+      setStatusTarget(null);
       refresh();
     } catch (error) {
       const mapped = mapAdminActionError(
@@ -85,29 +94,35 @@ export function AdminCropsView() {
 
       if (mapped.requiresSignIn) {
         toast.error(mapped.message, { id: "admin-session-expired" });
+        setStatusTarget(null);
         router.replace(
           buildSignInPath(pathname || "/dashboard/admin/crops")
         );
         return;
       }
 
+      setStatusError(mapped.message);
       toast.error(mapped.message);
     } finally {
-      setPendingToggleId(null);
+      togglePendingRef.current = false;
+      setIsToggling(false);
     }
   }
 
   async function handleDeleteConfirm() {
-    if (!deleteTarget) {
+    const target = deleteTarget;
+
+    if (!target || deletePendingRef.current) {
       return;
     }
 
+    deletePendingRef.current = true;
     setIsDeleting(true);
     setDeleteError(null);
 
     try {
-      await deleteCrop(deleteTarget._id);
-      toast.success(`"${deleteTarget.name}" was deleted from the crop catalogue.`);
+      await deleteCrop(target._id);
+      toast.success(`"${target.name}" was deleted from the crop catalogue.`);
       setDeleteTarget(null);
       refresh();
     } catch (error) {
@@ -118,6 +133,7 @@ export function AdminCropsView() {
 
       if (mapped.requiresSignIn) {
         toast.error(mapped.message, { id: "admin-session-expired" });
+        setDeleteTarget(null);
         router.replace(
           buildSignInPath(pathname || "/dashboard/admin/crops")
         );
@@ -127,6 +143,7 @@ export function AdminCropsView() {
       setDeleteError(mapped.message);
       toast.error(mapped.message);
     } finally {
+      deletePendingRef.current = false;
       setIsDeleting(false);
     }
   }
@@ -167,10 +184,12 @@ export function AdminCropsView() {
         <CropsContent
           crops={state.data}
           isRefreshing={isRefreshing}
-          pendingToggleId={pendingToggleId}
           onAdd={() => setDialogState({ mode: "create" })}
           onEdit={(crop) => setDialogState({ mode: "edit", crop })}
-          onToggleActive={handleToggleActive}
+          onRequestToggle={(crop) => {
+            setStatusError(null);
+            setStatusTarget(crop);
+          }}
           onDelete={(crop) => {
             setDeleteError(null);
             setDeleteTarget(crop);
@@ -186,6 +205,35 @@ export function AdminCropsView() {
           setDialogState(null);
           refresh();
         }}
+      />
+
+      <ConfirmActionDialog
+        open={statusTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setStatusTarget(null);
+            setStatusError(null);
+          }
+        }}
+        title={
+          statusTarget?.isActive
+            ? "Deactivate this crop?"
+            : "Activate this crop?"
+        }
+        description={
+          statusTarget
+            ? statusTarget.isActive
+              ? `"${statusTarget.name}" will be hidden from active crop selection, so operators cannot create new batches with it. Existing batches will remain intact.`
+              : `"${statusTarget.name}" will become available to verified operators when creating new harvest batches.`
+            : ""
+        }
+        confirmLabel={
+          statusTarget?.isActive ? "Deactivate Crop" : "Activate Crop"
+        }
+        tone={statusTarget?.isActive ? "destructive" : "default"}
+        isPending={isToggling}
+        error={statusError}
+        onConfirm={handleToggleConfirm}
       />
 
       <ConfirmActionDialog
@@ -215,18 +263,16 @@ export function AdminCropsView() {
 function CropsContent({
   crops,
   isRefreshing,
-  pendingToggleId,
   onAdd,
   onEdit,
-  onToggleActive,
+  onRequestToggle,
   onDelete,
 }: {
   crops: AdminCrop[];
   isRefreshing: boolean;
-  pendingToggleId: string | null;
   onAdd: () => void;
   onEdit: (crop: AdminCrop) => void;
-  onToggleActive: (crop: AdminCrop) => void;
+  onRequestToggle: (crop: AdminCrop) => void;
   onDelete: (crop: AdminCrop) => void;
 }) {
   if (crops.length === 0) {
@@ -264,16 +310,11 @@ function CropsContent({
         type="button"
         variant="outline"
         size="lg"
-        disabled={pendingToggleId === crop._id}
-        onClick={() => onToggleActive(crop)}
+        onClick={() => onRequestToggle(crop)}
         aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`}
         className={actionButtonClassName}
       >
-        {pendingToggleId === crop._id
-          ? "Updating..."
-          : crop.isActive
-            ? "Deactivate"
-            : "Activate"}
+        {crop.isActive ? "Deactivate" : "Activate"}
       </Button>
       <Button
         type="button"
