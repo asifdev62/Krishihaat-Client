@@ -143,8 +143,8 @@ export default function AboutPage() {
   return (
     <main>
       <section className="border-b border-border bg-background">
-        <div className="mx-auto w-full max-w-(--container-page) px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-          <div className="max-w-3xl">
+        <div className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-24">
+          <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
               <LeafIcon className="size-4 shrink-0" />
               About KrishiHaat
@@ -186,6 +186,25 @@ export default function AboutPage() {
               >
                 Sell Your Harvest
               </Link>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
+            />
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
+              <Image
+                src="/images/farming.jpg"
+                alt="A red tractor working through a lush vegetable field during harvest under a clear sky"
+                width={736}
+                height={736}
+                preload
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 46vw, (min-width: 640px) 90vw, 100vw"
+                className="h-full w-full object-cover"
+              />
             </div>
           </div>
         </div>
