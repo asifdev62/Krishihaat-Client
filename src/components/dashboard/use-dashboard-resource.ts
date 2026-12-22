@@ -15,7 +15,7 @@ export type DashboardResourceState<T> =
   | { status: "success"; data: T }
   | { status: "error"; error: DashboardResourceError };
 
-function mapDashboardResourceError(
+export function mapDashboardResourceError(
   error: unknown,
   resourceLabel: string
 ): DashboardResourceError {
@@ -36,6 +36,28 @@ function mapDashboardResourceError(
         title: "Access denied",
         message: `You do not have permission to view this ${resourceLabel}.`,
         status: 403,
+        requiresSignIn: false,
+      };
+    }
+
+    if (error.status === 404) {
+      return {
+        title: "Not found",
+        message:
+          error.message ||
+          `We couldn't find this ${resourceLabel}. It may have been removed.`,
+        status: 404,
+        requiresSignIn: false,
+      };
+    }
+
+    if (error.status === 409) {
+      return {
+        title: "Request conflict",
+        message:
+          error.message ||
+          `This ${resourceLabel} changed before your request completed. Please refresh and try again.`,
+        status: 409,
         requiresSignIn: false,
       };
     }
@@ -84,6 +106,7 @@ export function useDashboardResource<T>(
     status: "loading",
   });
   const [reloadKey, setReloadKey] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +115,7 @@ export function useDashboardResource<T>(
       .then((data) => {
         if (!cancelled) {
           setState({ status: "success", data });
+          setIsRefreshing(false);
         }
       })
       .catch((error: unknown) => {
@@ -100,6 +124,7 @@ export function useDashboardResource<T>(
             status: "error",
             error: mapDashboardResourceError(error, resourceLabel),
           });
+          setIsRefreshing(false);
         }
       });
 
@@ -113,5 +138,10 @@ export function useDashboardResource<T>(
     setReloadKey((key) => key + 1);
   }, []);
 
-  return { state, retry };
+  const refresh = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((key) => key + 1);
+  }, []);
+
+  return { state, retry, refresh, isRefreshing };
 }

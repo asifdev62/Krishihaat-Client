@@ -1,4 +1,5 @@
 import { isBangladeshDistrict } from "@/lib/districts";
+import { formatNumber, type Batch } from "@/lib/batches";
 
 export type BatchFormValues = {
   cropId: string;
@@ -28,6 +29,24 @@ export type CreateBatchPayload = {
   pricePerKg: number;
   minOrderKg: number;
   deliveryCharge: number;
+};
+
+export type UpdateBatchPayload = {
+  title: string;
+  description: string;
+  image: string;
+  district: string;
+  harvestDate: string;
+  totalKg: number;
+  pricePerKg: number;
+  minOrderKg: number;
+  deliveryCharge: number;
+};
+
+export type BatchFormValidationOptions = {
+  now?: Date;
+  allowPastHarvestDate?: boolean;
+  minimumTotalKg?: number;
 };
 
 export const BATCH_FORM_FIELDS: readonly BatchFormField[] = [
@@ -110,9 +129,44 @@ function isHttpOrHttpsUrl(value: string): boolean {
   }
 }
 
+function toDateInputValue(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const year = String(date.getUTCFullYear()).padStart(4, "0");
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function toNumberInputValue(value: number): string {
+  return typeof value === "number" && Number.isFinite(value)
+    ? String(value)
+    : "";
+}
+
+export function toBatchFormValues(batch: Batch): BatchFormValues {
+  return {
+    cropId: batch.cropId,
+    title: batch.title,
+    description: batch.description,
+    image: batch.image,
+    district: batch.district,
+    harvestDate: toDateInputValue(batch.harvestDate),
+    totalKg: toNumberInputValue(batch.totalKg),
+    pricePerKg: toNumberInputValue(batch.pricePerKg),
+    minOrderKg: toNumberInputValue(batch.minOrderKg),
+    deliveryCharge: toNumberInputValue(batch.deliveryCharge),
+  };
+}
+
 export function validateBatchForm(
   values: BatchFormValues,
-  options: { now?: Date } = {}
+  options: BatchFormValidationOptions = {}
 ): BatchFormErrors {
   const errors: BatchFormErrors = {};
   const now = options.now ?? new Date();
@@ -161,7 +215,10 @@ export function validateBatchForm(
 
     if (!harvestDate) {
       errors.harvestDate = "Enter a valid harvest date.";
-    } else if (toDateInputKey(harvestDate) <= toDateInputKey(now)) {
+    } else if (
+      !options.allowPastHarvestDate &&
+      toDateInputKey(harvestDate) <= toDateInputKey(now)
+    ) {
       errors.harvestDate = "Harvest date must be a future date.";
     }
   }
@@ -173,6 +230,13 @@ export function validateBatchForm(
     errors.totalKg = "Enter a valid total quantity (kg).";
   } else if (totalKg <= 0) {
     errors.totalKg = "Total quantity must be greater than 0 kg.";
+  } else if (
+    options.minimumTotalKg !== undefined &&
+    Number.isFinite(options.minimumTotalKg) &&
+    options.minimumTotalKg > 0 &&
+    totalKg < options.minimumTotalKg
+  ) {
+    errors.totalKg = `Total quantity cannot be less than the quantity already sold (${formatNumber(options.minimumTotalKg)} kg).`;
   }
 
   const pricePerKg = parseFiniteNumber(values.pricePerKg);
@@ -220,6 +284,22 @@ export function toCreateBatchPayload(
 ): CreateBatchPayload {
   return {
     cropId: values.cropId.trim(),
+    title: values.title.trim(),
+    description: values.description.trim(),
+    image: values.image.trim(),
+    district: values.district.trim(),
+    harvestDate: values.harvestDate.trim(),
+    totalKg: Number(values.totalKg.trim()),
+    pricePerKg: Number(values.pricePerKg.trim()),
+    minOrderKg: Number(values.minOrderKg.trim()),
+    deliveryCharge: Number(values.deliveryCharge.trim()),
+  };
+}
+
+export function toUpdateBatchPayload(
+  values: BatchFormValues
+): UpdateBatchPayload {
+  return {
     title: values.title.trim(),
     description: values.description.trim(),
     image: values.image.trim(),

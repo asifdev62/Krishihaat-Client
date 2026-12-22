@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
@@ -9,18 +9,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiClientError } from "@/lib/api-client";
 import { buildSignInPath } from "@/lib/auth-roles";
+import { formatKg, type Batch } from "@/lib/batches";
 import type { CropOption } from "@/lib/crops-api";
 import { DISTRICT_GROUPS } from "@/lib/districts";
 import {
   BATCH_FORM_FIELDS,
   INITIAL_BATCH_FORM_VALUES,
+  toBatchFormValues,
   toCreateBatchPayload,
+  toUpdateBatchPayload,
   validateBatchForm,
   type BatchFormErrors,
   type BatchFormField,
   type BatchFormValues,
 } from "@/lib/operator-batches";
-import { createBatch } from "@/lib/operator-batches-api";
+import { createBatch, updateBatch } from "@/lib/operator-batches-api";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -50,6 +53,10 @@ const readOnlyClassName =
 type BatchFormProps = {
   crops: CropOption[];
   onReloadCrops?: () => void;
+  mode?: "create" | "edit";
+  initialBatch?: Batch;
+  onEditSuccess?: (batch: Batch) => void;
+  onCancel?: () => void;
 };
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -114,19 +121,37 @@ function mapBatchApiErrorToField(message: string): BatchFormField | null {
   return null;
 }
 
-export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
+export function BatchForm({
+  crops,
+  onReloadCrops,
+  mode = "create",
+  initialBatch,
+  onEditSuccess,
+  onCancel,
+}: BatchFormProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, refetch } = useAuth();
   const submittingRef = useRef(false);
+  const isEdit = mode === "edit" && Boolean(initialBatch);
 
-  const [values, setValues] = useState<BatchFormValues>({
-    ...INITIAL_BATCH_FORM_VALUES,
-  });
+  const [initialValues] = useState<BatchFormValues>(() =>
+    isEdit && initialBatch
+      ? toBatchFormValues(initialBatch)
+      : { ...INITIAL_BATCH_FORM_VALUES }
+  );
+  const [values, setValues] = useState<BatchFormValues>(() => ({
+    ...initialValues,
+  }));
   const [errors, setErrors] = useState<BatchFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedCrop = crops.find((crop) => crop._id === values.cropId);
+  const soldKg =
+    isEdit && initialBatch
+      ? Math.max(0, initialBatch.totalKg - initialBatch.availableKg)
+      : 0;
 
   function updateField(field: BatchFormField, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -158,7 +183,16 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
 
     setFormError(null);
 
-    const nextErrors = validateBatchForm(values);
+    const nextErrors = validateBatchForm(
+      values,
+      isEdit
+        ? {
+            minimumTotalKg: soldKg,
+            allowPastHarvestDate:
+              values.harvestDate.trim() === initialValues.harvestDate.trim(),
+          }
+        : undefined
+    );
     setErrors(nextErrors);
 
     const firstInvalidField = BATCH_FORM_FIELDS.find(
@@ -171,13 +205,15 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
       return;
     }
 
-    const selectedCropIsActive = crops.some(
-      (crop) => crop._id === values.cropId.trim()
-    );
+    if (!isEdit) {
+      const selectedCropIsActive = crops.some(
+        (crop) => crop._id === values.cropId.trim()
+      );
 
-    if (!selectedCropIsActive) {
-      showFieldError("cropId", "Select an active crop from the list.");
-      return;
+      if (!selectedCropIsActive) {
+        showFieldError("cropId", "Select an active crop from the list.");
+        return;
+      }
     }
 
     submittingRef.current = true;
@@ -186,27 +222,43 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
     try {
       // Operator identity and farm details are never sent from the client.
       // The backend resolves them from the authenticated operator account.
-      const batch = await createBatch(toCreateBatchPayload(values));
+      const batch =
+        isEdit && initialBatch
+          ? await updateBatch(initialBatch._id, toUpdateBatchPayload(values))
+          : await createBatch(toCreateBatchPayload(values));
 
-      toast.success(
-        `"${batch.title}" was created and is now open for pre-orders.`
-      );
-      router.push("/dashboard/operator/my-batches");
-      router.refresh();
+      if (isEdit) {
+        toast.success(`"${batch.title}" was updated successfully.`);
+        onEditSuccess?.(batch);
+      } else {
+        toast.success(
+          `"${batch.title}" was created and is now open for pre-orders.`
+        );
+        router.push("/dashboard/operator/my-batches");
+        router.refresh();
+      }
     } catch (error) {
       if (error instanceof ApiClientError) {
         if (error.status === 401) {
-          const message =
-            "Your session has expired. Please sign in again to create a batch.";
+          const message = isEdit
+            ? "Your session has expired. Please sign in again to update this batch."
+            : "Your session has expired. Please sign in again to create a batch.";
           setFormError(message);
           toast.error(message);
-          router.replace(buildSignInPath("/dashboard/operator/add-batch"));
+          router.replace(
+            buildSignInPath(
+              pathname ||
+                (isEdit
+                  ? "/dashboard/operator/my-batches"
+                  : "/dashboard/operator/add-batch")
+            )
+          );
           return;
         }
 
         if (error.status === 403) {
           const message =
-            "Only verified operators can add harvest batches. Please check your account verification status.";
+            "Only verified operators can manage harvest batches. Please check your account verification status.";
           setFormError(message);
           toast.error(message);
           void refetch();
@@ -214,9 +266,25 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
         }
 
         if (error.status === 404) {
+          if (isEdit) {
+            const message =
+              "This batch could not be found. It may have already been deleted.";
+            setFormError(message);
+            toast.error(message);
+            return;
+          }
+
           const message =
             "The selected crop could not be found. Refresh the active crop list and choose another crop.";
           setErrors((previous) => ({ ...previous, cropId: message }));
+          setFormError(message);
+          toast.error(message);
+          return;
+        }
+
+        if (error.status === 409) {
+          const message =
+            error.message || "Only open batches can be updated.";
           setFormError(message);
           toast.error(message);
           return;
@@ -240,7 +308,9 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
         const fallbackMessage =
           error.status === 0
             ? "We couldn't reach the server. Please check your connection and try again."
-            : "We couldn't create the batch right now. Please try again in a moment.";
+            : isEdit
+              ? "We couldn't update the batch right now. Please try again in a moment."
+              : "We couldn't create the batch right now. Please try again in a moment.";
         setFormError(fallbackMessage);
         toast.error(fallbackMessage);
         return;
@@ -249,7 +319,9 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
       const message =
         error instanceof Error && error.message
           ? error.message
-          : "We couldn't create the batch right now. Please try again.";
+          : isEdit
+            ? "We couldn't update the batch right now. Please try again."
+            : "We couldn't create the batch right now. Please try again.";
       setFormError(message);
       toast.error(message);
     } finally {
@@ -357,67 +429,98 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
           Harvest batch details
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Describe the upcoming harvest, pricing and delivery terms. New batches
-          open immediately after creation.
+          {isEdit
+            ? "Update the batch title, pricing, harvest date or delivery terms. Changes apply immediately while the batch is open."
+            : "Describe the upcoming harvest, pricing and delivery terms. New batches open immediately after creation."}
         </p>
 
         <div className="mt-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor={FIELD_IDS.cropId}
-                className="mb-1.5 block text-sm font-semibold text-foreground"
-              >
-                Crop
-              </label>
-              <select
-                id={FIELD_IDS.cropId}
-                name="cropId"
-                required
-                value={values.cropId}
-                onChange={(event) => updateField("cropId", event.target.value)}
-                disabled={isSubmitting}
-                aria-invalid={Boolean(errors.cropId) || undefined}
-                aria-describedby={
-                  errors.cropId
-                    ? "batch-crop-error"
-                    : "batch-crop-hint"
-                }
-                className={cn(selectClassName, focusRing)}
-              >
-                <option value="">Select an active crop</option>
-                {crops.map((crop) => (
-                  <option key={crop._id} value={crop._id}>
-                    {crop.name}
-                    {crop.category ? ` — ${crop.category}` : ""}
-                  </option>
-                ))}
-              </select>
-              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                <p
-                  id="batch-crop-hint"
-                  className="text-xs leading-5 text-muted-foreground"
+            {isEdit ? (
+              <div>
+                <label
+                  htmlFor="batch-crop-readonly"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
                 >
-                  {selectedCrop
-                    ? `Selected category: ${selectedCrop.category || "Uncategorized"}`
-                    : "Only active crops from the KrishiHaat catalogue are listed."}
+                  Crop
+                </label>
+                <Input
+                  id="batch-crop-readonly"
+                  type="text"
+                  value={
+                    initialBatch
+                      ? `${initialBatch.cropName}${
+                          initialBatch.category
+                            ? ` — ${initialBatch.category}`
+                            : ""
+                        }`
+                      : ""
+                  }
+                  readOnly
+                  aria-readonly="true"
+                  className={readOnlyClassName}
+                />
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  Crop cannot be changed after the batch is created.
                 </p>
-                {onReloadCrops ? (
-                  <button
-                    type="button"
-                    onClick={onReloadCrops}
-                    disabled={isSubmitting}
-                    className={cn(
-                      "rounded-sm text-xs font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary/80 disabled:pointer-events-none disabled:opacity-50",
-                      focusRing
-                    )}
-                  >
-                    Refresh active crops
-                  </button>
-                ) : null}
               </div>
-              <FieldError id="batch-crop-error" message={errors.cropId} />
-            </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor={FIELD_IDS.cropId}
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  Crop
+                </label>
+                <select
+                  id={FIELD_IDS.cropId}
+                  name="cropId"
+                  required
+                  value={values.cropId}
+                  onChange={(event) =>
+                    updateField("cropId", event.target.value)
+                  }
+                  disabled={isSubmitting}
+                  aria-invalid={Boolean(errors.cropId) || undefined}
+                  aria-describedby={
+                    errors.cropId ? "batch-crop-error" : "batch-crop-hint"
+                  }
+                  className={cn(selectClassName, focusRing)}
+                >
+                  <option value="">Select an active crop</option>
+                  {crops.map((crop) => (
+                    <option key={crop._id} value={crop._id}>
+                      {crop.name}
+                      {crop.category ? ` — ${crop.category}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <p
+                    id="batch-crop-hint"
+                    className="text-xs leading-5 text-muted-foreground"
+                  >
+                    {selectedCrop
+                      ? `Selected category: ${selectedCrop.category || "Uncategorized"}`
+                      : "Only active crops from the KrishiHaat catalogue are listed."}
+                  </p>
+                  {onReloadCrops ? (
+                    <button
+                      type="button"
+                      onClick={onReloadCrops}
+                      disabled={isSubmitting}
+                      className={cn(
+                        "rounded-sm text-xs font-semibold text-primary underline underline-offset-4 transition-colors hover:text-primary/80 disabled:pointer-events-none disabled:opacity-50",
+                        focusRing
+                      )}
+                    >
+                      Refresh active crops
+                    </button>
+                  ) : null}
+                </div>
+                <FieldError id="batch-crop-error" message={errors.cropId} />
+              </div>
+            )}
 
             <div>
               <label
@@ -568,7 +671,9 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
                 id="batch-harvest-date-hint"
                 className="mt-1.5 text-xs leading-5 text-muted-foreground"
               >
-                Choose a future date. Pre-orders close on the harvest date.
+                {isEdit
+                  ? "Choose a future date. Existing past dates can only be kept unchanged."
+                  : "Choose a future date. Pre-orders close on the harvest date."}
               </p>
               <FieldError
                 id="batch-harvest-date-error"
@@ -588,7 +693,7 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
                 name="totalKg"
                 type="number"
                 inputMode="decimal"
-                min="0"
+                min={isEdit && soldKg > 0 ? soldKg : 0}
                 step="any"
                 required
                 value={values.totalKg}
@@ -597,10 +702,23 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
                 placeholder="e.g. 2000"
                 aria-invalid={Boolean(errors.totalKg) || undefined}
                 aria-describedby={
-                  errors.totalKg ? "batch-total-kg-error" : undefined
+                  errors.totalKg
+                    ? "batch-total-kg-error"
+                    : isEdit && soldKg > 0
+                      ? "batch-total-kg-hint"
+                      : undefined
                 }
                 className="h-10 px-3"
               />
+              {isEdit && soldKg > 0 ? (
+                <p
+                  id="batch-total-kg-hint"
+                  className="mt-1.5 text-xs leading-5 text-muted-foreground"
+                >
+                  Already sold: {formatKg(soldKg)}. Total quantity cannot be
+                  lower than this.
+                </p>
+              ) : null}
               <FieldError id="batch-total-kg-error" message={errors.totalKg} />
             </div>
           </div>
@@ -710,27 +828,44 @@ export function BatchForm({ crops, onReloadCrops }: BatchFormProps) {
         </div>
 
         <div className="mt-6 border-t border-border pt-5">
-          <Button
-            type="submit"
-            size="lg"
-            disabled={isSubmitting}
-            className={cn("h-11 w-full px-5 text-base sm:w-auto", focusRing)}
-          >
-            {isSubmitting ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-                />
-                Creating batch...
-              </>
-            ) : (
-              "Create Harvest Batch"
-            )}
-          </Button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting}
+              className={cn("h-11 w-full px-5 text-base sm:w-auto", focusRing)}
+            >
+              {isSubmitting ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                  />
+                  {isEdit ? "Saving changes..." : "Creating batch..."}
+                </>
+              ) : isEdit ? (
+                "Save Changes"
+              ) : (
+                "Create Harvest Batch"
+              )}
+            </Button>
+            {isEdit && onCancel ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={isSubmitting}
+                onClick={onCancel}
+                className={cn("h-11 w-full px-5 text-base sm:w-auto", focusRing)}
+              >
+                Cancel
+              </Button>
+            ) : null}
+          </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            The batch will be saved with an open status and its full quantity
-            available for pre-orders.
+            {isEdit
+              ? "Changes are only accepted while the batch is open."
+              : "The batch will be saved with an open status and its full quantity available for pre-orders."}
           </p>
         </div>
       </section>

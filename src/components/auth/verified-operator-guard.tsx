@@ -33,7 +33,7 @@ export function VerifiedOperatorGuard({
 
     hasRedirectedRef.current = true;
     toast.error(
-      "Admin verification is required before you can add a batch. Please wait for an admin to verify your operator account.",
+      "Admin verification is required before you can manage harvest batches. Please wait for an admin to verify your operator account.",
       { id: "operator-verification-required" }
     );
     router.replace(getRoleDashboardPath("operator"));
@@ -49,7 +49,7 @@ export function VerifiedOperatorGuard({
 
   if (!isVerifiedOperator) {
     return (
-      <AuthGuardLoading label="Admin verification is required to add a batch." />
+      <AuthGuardLoading label="Admin verification is required to manage harvest batches." />
     );
   }
 
