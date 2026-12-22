@@ -53,6 +53,7 @@ function buildUser(overrides: Partial<AdminUser> = {}): AdminUser {
     name: "Ayesha Rahman",
     email: "buyer@example.com",
     image: "https://example.com/avatar.jpg",
+    district: "Rajshahi",
     role: "user",
     isVerified: false,
     createdAt: "2026-02-01T10:00:00.000Z",
@@ -251,13 +252,20 @@ test("admin user and payment normalizers whitelist only required fields", () => 
     name: "Test Operator",
     email: "operator@example.com",
     image: null,
+    district: "Dhaka",
     role: "operator",
     isVerified: true,
     createdAt: "2026-03-01T00:00:00.000Z",
   });
   assert.equal(JSON.stringify(user).includes("01700000000"), false);
   assert.equal(JSON.stringify(user).includes("secret"), false);
-  assert.equal("district" in user, false);
+  assert.equal("phone" in user, false);
+  assert.equal("passwordHash" in user, false);
+  assert.equal(
+    normalizeAdminUser({ _id: "user-3", role: "user", district: null })
+      .district,
+    null
+  );
   assert.throws(() => normalizeAdminUser({ _id: "x", role: "owner" }));
 
   const listing = normalizeAdminPaymentsListing({

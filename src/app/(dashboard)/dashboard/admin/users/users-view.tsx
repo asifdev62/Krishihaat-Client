@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { AdminUserAvatar } from "@/components/admin/admin-user-avatar";
@@ -65,6 +65,10 @@ function getDisplayName(user: AdminUser): string {
   return user.name?.trim() || user.email?.trim() || "Unnamed user";
 }
 
+function getDisplayDistrict(user: AdminUser): string {
+  return user.district?.trim() || "Not provided";
+}
+
 function RoleBadge({ role }: { role: UserRole }) {
   return (
     <Badge
@@ -113,14 +117,16 @@ export function AdminUsersView() {
   const [verificationError, setVerificationError] = useState<string | null>(
     null
   );
+  const pendingRef = useRef(false);
 
   async function handleVerificationConfirm() {
     const target = verificationTarget;
 
-    if (!target) {
+    if (!target || pendingRef.current) {
       return;
     }
 
+    pendingRef.current = true;
     setIsUpdating(true);
     setVerificationError(null);
 
@@ -154,6 +160,7 @@ export function AdminUsersView() {
       setVerificationError(mapped.message);
       toast.error(mapped.message);
     } finally {
+      pendingRef.current = false;
       setIsUpdating(false);
     }
   }
@@ -401,11 +408,8 @@ function UsersContent({
                         <RoleBadge role={user.role} />
                       </td>
                       <td className="px-5 py-4">
-                        <span
-                          className="text-xs text-muted-foreground"
-                          title="District is not returned by the current admin users API response."
-                        >
-                          Not provided
+                        <span className="text-sm text-muted-foreground">
+                          {getDisplayDistrict(user)}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
@@ -454,8 +458,8 @@ function UsersContent({
                         <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
                           District
                         </dt>
-                        <dd className="mt-1 text-muted-foreground">
-                          Not provided
+                        <dd className="mt-1 text-foreground">
+                          {getDisplayDistrict(user)}
                         </dd>
                       </div>
                       <div>

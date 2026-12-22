@@ -40,6 +40,7 @@ export type AdminUser = {
   name: string | null;
   email: string | null;
   image: string | null;
+  district: string | null;
   role: UserRole;
   isVerified: boolean;
   createdAt: string | null;
@@ -297,6 +298,7 @@ export function normalizeAdminUser(raw: unknown): AdminUser {
     name: toNullableString(raw.name),
     email: toNullableString(raw.email),
     image: toNullableString(raw.image),
+    district: toNullableString(raw.district),
     role: raw.role,
     isVerified: raw.isVerified === true,
     createdAt: createdAt || null,

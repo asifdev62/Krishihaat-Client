@@ -100,6 +100,7 @@ function buildUserPayload(overrides: Record<string, unknown> = {}) {
     name: "Test Operator",
     email: "operator@example.com",
     image: "https://example.com/operator.jpg",
+    district: "Rajshahi",
     role: "operator",
     isVerified: false,
     createdAt: "2026-02-01T10:00:00.000Z",
@@ -326,6 +327,7 @@ test("getAdminUsers uses the Bearer token and normalizes only exposed user field
           name: "Ayesha Rahman",
           email: "buyer@example.com",
           image: null,
+          district: null,
           role: "user",
           isVerified: false,
         }),
@@ -337,6 +339,7 @@ test("getAdminUsers uses the Bearer token and normalizes only exposed user field
           isVerified: true,
           district: "Dhaka",
           phone: "01700000000",
+          passwordHash: "secret",
         }),
       ],
     });
@@ -347,10 +350,14 @@ test("getAdminUsers uses the Bearer token and normalizes only exposed user field
   assert.equal(users.length, 3);
   assert.equal(users[0].role, "operator");
   assert.equal(users[0].isVerified, false);
+  assert.equal(users[0].district, "Rajshahi");
+  assert.equal(users[1].district, null);
   assert.equal(users[2].role, "admin");
+  assert.equal(users[2].district, "Dhaka");
   assert.equal(JSON.stringify(users).includes("01700000000"), false);
-  assert.equal(JSON.stringify(users).includes("Dhaka"), false);
-  assert.equal("district" in users[2], false);
+  assert.equal(JSON.stringify(users).includes("secret"), false);
+  assert.equal("phone" in users[2], false);
+  assert.equal("passwordHash" in users[2], false);
   assert.equal(capturedRequests.length, 1);
 });
 
