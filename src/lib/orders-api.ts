@@ -83,3 +83,16 @@ export async function getOrderById(orderId: string): Promise<Order> {
 
   return normalizeOrder(response.data);
 }
+
+export async function getMyOrders(): Promise<Order[]> {
+  const response = await apiClient.get<ApiEnvelope<unknown>>(
+    "/api/orders/my",
+    { auth: true }
+  );
+
+  if (!Array.isArray(response?.data)) {
+    throw new Error("The orders API returned an unexpected response.");
+  }
+
+  return response.data.map((rawOrder) => normalizeOrder(rawOrder));
+}

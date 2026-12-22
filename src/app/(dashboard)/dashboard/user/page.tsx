@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder";
+import { BuyerOverviewView } from "./overview-view";
 
 export const metadata: Metadata = {
   title: "Buyer Dashboard | KrishiHaat",
-  description: "Access your KrishiHaat buyer dashboard.",
+  description:
+    "View your KrishiHaat order totals, active pre-orders, purchased kilograms and total spend.",
 };
 
 export default function UserDashboardPage() {
-  return (
-    <DashboardPlaceholder
-      title="Buyer dashboard"
-      description="Welcome to KrishiHaat. Your orders and payment history will be available here as those features are added."
-    />
-  );
+  return <BuyerOverviewView />;
 }

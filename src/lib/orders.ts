@@ -121,12 +121,18 @@ function toIdString(value: unknown): string {
  * the buyer-facing payment result pages.
  */
 export function normalizeOrder(raw: unknown): Order {
-  if (!isRecord(raw) || typeof raw._id !== "string") {
+  if (!isRecord(raw)) {
+    throw new Error("The order API returned an unexpected response.");
+  }
+
+  const orderId = toIdString(raw._id);
+
+  if (!orderId) {
     throw new Error("The order API returned an unexpected response.");
   }
 
   return {
-    _id: raw._id,
+    _id: orderId,
     batchId: toIdString(raw.batchId),
     batchTitle: asString(raw.batchTitle),
     cropName: asString(raw.cropName),
