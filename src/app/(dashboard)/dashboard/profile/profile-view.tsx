@@ -1,13 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
 import {
   useAuth,
   type AuthUser,
@@ -22,16 +18,27 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { buildSignInPath, ROLE_LABELS } from "@/lib/auth-roles";
+import { DISTRICT_GROUPS } from "@/lib/districts";
+import {
+  hasProfileChanges,
+  mapProfileUpdateError,
+  PROFILE_ADDRESS_MAX_LENGTH,
+  PROFILE_IMAGE_URL_MAX_LENGTH,
+  toProfileFormValues,
+  toUpdateProfilePayload,
+  validateProfileForm,
+  type ProfileActionError,
+  type ProfileFormErrors,
+  type ProfileFormField,
+  type ProfileFormValues,
+} from "@/lib/profile";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const readOnlyInputClassName =
+  "h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0";
 
 function BrandMark() {
   return (
@@ -41,7 +48,6 @@ function BrandMark() {
     >
       <svg
         viewBox="0 0 24 24"
-        fill="none"
         aria-hidden="true"
         focusable="false"
         className="size-5"
@@ -109,6 +115,18 @@ function ProfileAvatar({
   );
 }
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <p id={id} className="mt-1.5 text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
 function ProfileLoading() {
   return (
     <div
@@ -125,310 +143,233 @@ function ProfileLoading() {
   );
 }
 
-function ProfileContent({ user }: { user: AuthUser }) {
-  const { refetch } = useAuth();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewUrlRef = useRef<string | null>(null);
-  const [name, setName] = useState(user.name);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+function ProfileLoadError({
+  onRetry,
+}: {
+  onRetry: () => Promise<void>;
+}) {
+  const [isRetrying, setIsRetrying] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) {
-        URL.revokeObjectURL(previewUrlRef.current);
-      }
-    };
-  }, []);
-
-  function clearPreview() {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-    setPreviewUrl(null);
-    setSelectedFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }
-
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setPhotoError(null);
-    setFormError(null);
-    setSuccessMessage(null);
-
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setPhotoError("Please select a JPEG, PNG, or WebP image.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size <= 0) {
-      setPhotoError("The selected image is empty.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-      setPhotoError("Image must be 5 MB or smaller.");
-      event.target.value = "";
-      return;
-    }
-
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-    }
-
-    const nextPreviewUrl = URL.createObjectURL(file);
-    previewUrlRef.current = nextPreviewUrl;
-    setSelectedFile(file);
-    setPreviewUrl(nextPreviewUrl);
-  }
-
-  function handleRemovePreview() {
-    clearPreview();
-    setPhotoError(null);
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNameError(null);
-    setPhotoError(null);
-    setFormError(null);
-    setSuccessMessage(null);
-
-    const trimmedName = name.trim();
-
-    if (!trimmedName) {
-      setNameError("Name is required.");
-      return;
-    }
-
-    const nameChanged = trimmedName !== user.name;
-    const hasNewPhoto = Boolean(selectedFile);
-
-    if (!nameChanged && !hasNewPhoto) {
-      setSuccessMessage("Your profile is already up to date.");
-      return;
-    }
-
-    setIsSaving(true);
+  async function handleRetry() {
+    setIsRetrying(true);
 
     try {
-      let nameWasUpdated = false;
-
-      if (nameChanged) {
-        const { error } = await authClient.updateUser({ name: trimmedName });
-
-        if (error) {
-          setFormError(
-            error.message ||
-              "We couldn't update your name. Please check your details and try again."
-          );
-          return;
-        }
-
-        nameWasUpdated = true;
-        setName(trimmedName);
-      }
-
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append("image", selectedFile);
-
-        let response: Response;
-
-        try {
-          response = await fetch("/api/profile/image", {
-            method: "POST",
-            body: formData,
-          });
-        } catch {
-          if (nameWasUpdated) {
-            await refetch();
-            setSuccessMessage("Your name has been updated.");
-          }
-          setPhotoError(
-            "We couldn't reach the image upload service. Please try again."
-          );
-          return;
-        }
-
-        let payload: { error?: unknown } | null = null;
-
-        try {
-          payload = (await response.json()) as { error?: unknown };
-        } catch {
-          payload = null;
-        }
-
-        const serverMessage =
-          typeof payload?.error === "string" ? payload.error : null;
-
-        if (!response.ok) {
-          if (nameWasUpdated) {
-            await refetch();
-            setSuccessMessage("Your name has been updated.");
-          }
-          setPhotoError(
-            serverMessage ||
-              "We couldn't upload your photo. Please try again."
-          );
-          return;
-        }
-
-        await refetch();
-        clearPreview();
-        setSuccessMessage(
-          nameWasUpdated
-            ? "Profile updated successfully."
-            : "Profile photo updated successfully."
-        );
-      } else {
-        await refetch();
-        setSuccessMessage("Your name has been updated.");
-      }
-    } catch {
-      setFormError(
-        "We couldn't reach the authentication service. Please try again."
-      );
+      await onRetry();
     } finally {
-      setIsSaving(false);
+      setIsRetrying(false);
     }
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl">
-      <Card className="w-full max-w-xl gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
-          <CardHeader className="items-center justify-items-center gap-2 border-b border-border px-6 py-6 text-center sm:px-8">
-            <div className="mb-1 flex items-center justify-center gap-2.5">
-              <BrandMark />
-              <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
-                KrishiHaat
-              </span>
+    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-6 py-10 text-center">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight text-destructive">
+          Couldn&apos;t load your profile
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-destructive/90">
+          We couldn&apos;t load your account details. Check your connection and
+          try again, or sign in again if your session expired.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          disabled={isRetrying}
+          onClick={handleRetry}
+          className={cn("h-10 px-4", focusRing)}
+        >
+          {isRetrying ? "Retrying..." : "Try again"}
+        </Button>
+        <Link
+          href={buildSignInPath("/dashboard/profile")}
+          className={cn(
+            "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium text-primary underline-offset-4 hover:underline",
+            focusRing
+          )}
+        >
+          Sign in again
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function ProfileContent({ user }: { user: AuthUser }) {
+  const { refetch } = useAuth();
+  const isOperator = user.role === "operator";
+  const [form, setForm] = useState<ProfileFormValues>(() =>
+    toProfileFormValues(user)
+  );
+  const [errors, setErrors] = useState<ProfileFormErrors>({});
+  const [formError, setFormError] = useState<ProfileActionError | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  function clearFeedback() {
+    setFormError(null);
+    setSuccessMessage(null);
+  }
+
+  function updateField(field: ProfileFormField, value: string) {
+    setForm((previous) => ({ ...previous, [field]: value }));
+    setErrors((previous) => {
+      if (!previous[field]) {
+        return previous;
+      }
+
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+    clearFeedback();
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    clearFeedback();
+
+    const nextErrors = validateProfileForm(form, user.role);
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
+
+    if (!hasProfileChanges(form, user)) {
+      setSuccessMessage("Your profile is already up to date.");
+      toast.info("Your profile is already up to date.");
+      return;
+    }
+
+    const payload = toUpdateProfilePayload(form, user.role);
+    setIsSaving(true);
+
+    try {
+      const { error } = await authClient.updateUser(payload);
+
+      if (error) {
+        const mappedError = mapProfileUpdateError(error);
+        setFormError(mappedError);
+        toast.error(mappedError.message);
+        return;
+      }
+    } catch (error) {
+      const mappedError = mapProfileUpdateError(error);
+      setFormError(mappedError);
+      toast.error(mappedError.message);
+      return;
+    } finally {
+      setIsSaving(false);
+    }
+
+    let sessionRefreshFailed = false;
+
+    try {
+      await refetch();
+    } catch {
+      sessionRefreshFailed = true;
+    }
+
+    setForm({
+      name: payload.name,
+      image: payload.image ?? "",
+      phone: payload.phone,
+      district: payload.district,
+      address: payload.address,
+      farmName: isOperator ? payload.farmName ?? "" : form.farmName,
+    });
+    setErrors({});
+    setSuccessMessage(
+      sessionRefreshFailed
+        ? "Profile updated successfully, but we couldn't refresh your session. Please reload to see the latest header details."
+        : "Profile updated successfully."
+    );
+    toast.success("Profile updated successfully.");
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-2xl">
+      <Card className="w-full gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
+        <CardHeader className="items-center justify-items-center gap-2 border-b border-border px-6 py-6 text-center sm:px-8">
+          <div className="mb-1 flex items-center justify-center gap-2.5">
+            <BrandMark />
+            <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
+              KrishiHaat
+            </span>
+          </div>
+          <CardTitle className="font-heading text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
+            My Profile
+          </CardTitle>
+          <CardDescription className="text-sm leading-6 text-muted-foreground">
+            View and manage your KrishiHaat account details.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="px-6 py-6 sm:px-8">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <ProfileAvatar image={user.image} name={user.name} />
+            <div className="min-w-0">
+              <p className="font-heading text-xl font-semibold tracking-tight break-words text-foreground">
+                {user.name}
+              </p>
+              <p className="mt-0.5 text-sm break-words text-muted-foreground">
+                {user.email}
+              </p>
             </div>
-            <CardTitle className="font-heading text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
-              My Profile
-            </CardTitle>
-            <CardDescription className="text-sm leading-6 text-muted-foreground">
-              View and manage your account details.
-            </CardDescription>
-          </CardHeader>
+          </div>
 
-          <CardContent className="px-6 py-6 sm:px-8">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <ProfileAvatar
-                image={previewUrl ?? user.image}
-                name={user.name}
-              />
-              <div className="min-w-0">
-                <p className="font-heading text-xl font-semibold tracking-tight break-words text-foreground">
-                  {user.name}
-                </p>
-                <p className="mt-0.5 text-sm break-words text-muted-foreground">
-                  {user.email}
-                </p>
-              </div>
+          <div className="my-6 h-px bg-border" />
 
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  id="profile-photo-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleFileChange}
-                  disabled={isSaving}
-                  className="sr-only"
-                  tabIndex={-1}
-                  aria-label="Choose profile photo"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  disabled={isSaving}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={cn("h-9 px-3", focusRing)}
-                >
-                  Change Photo
-                </Button>
-                {previewUrl ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="lg"
-                    disabled={isSaving}
-                    onClick={handleRemovePreview}
-                    className={cn("h-9 px-3", focusRing)}
+          <form
+            noValidate
+            onSubmit={handleSubmit}
+            className="space-y-5"
+            aria-busy={isSaving}
+          >
+            <div>
+              <h2 className="font-heading text-lg font-semibold tracking-tight text-primary">
+                Edit profile
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Update your contact details, district, address and profile
+                photo URL. Email, role and verification status are managed by
+                KrishiHaat and cannot be changed here.
+              </p>
+            </div>
+
+            {formError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+              >
+                <p>{formError.message}</p>
+                {formError.requiresSignIn ? (
+                  <Link
+                    href={buildSignInPath("/dashboard/profile")}
+                    className={cn(
+                      "mt-1 inline-flex font-semibold underline underline-offset-4",
+                      focusRing
+                    )}
                   >
-                    Remove Preview
-                  </Button>
+                    Sign in again
+                  </Link>
                 ) : null}
               </div>
+            ) : null}
 
-              <p className="text-xs leading-5 text-muted-foreground">
-                {selectedFile
-                  ? `Selected: ${selectedFile.name}`
-                  : "JPEG, PNG, or WebP. Maximum 5 MB."}
-              </p>
-
-              {photoError ? (
-                <p
-                  role="alert"
-                  className="w-full rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
-                >
-                  {photoError}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="my-6 h-px bg-border" />
-
-            <form
-              noValidate
-              onSubmit={handleSubmit}
-              className="space-y-4"
-              aria-busy={isSaving}
-            >
-              <div>
-                <h2 className="font-heading text-lg font-semibold tracking-tight text-primary">
-                  Edit profile
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Update your display name and profile photo.
-                </p>
+            {successMessage ? (
+              <div
+                role="status"
+                className="rounded-lg border border-primary/20 bg-secondary px-4 py-3 text-sm leading-6 text-secondary-foreground"
+              >
+                {successMessage}
               </div>
+            ) : null}
 
-              {formError ? (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
-                >
-                  {formError}
-                </div>
-              ) : null}
-
-              {successMessage ? (
-                <div
-                  role="status"
-                  className="rounded-lg border border-primary/20 bg-secondary px-4 py-3 text-sm leading-6 text-secondary-foreground"
-                >
-                  {successMessage}
-                </div>
-              ) : null}
-
+            <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="profile-name"
@@ -442,27 +383,19 @@ function ProfileContent({ user }: { user: AuthUser }) {
                   type="text"
                   autoComplete="name"
                   required
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    setNameError(null);
-                    setFormError(null);
-                    setSuccessMessage(null);
-                  }}
+                  value={form.name}
+                  onChange={(event) =>
+                    updateField("name", event.target.value)
+                  }
                   disabled={isSaving}
                   placeholder="Enter your full name"
-                  aria-invalid={Boolean(nameError) || undefined}
-                  aria-describedby={nameError ? "profile-name-error" : undefined}
+                  aria-invalid={Boolean(errors.name) || undefined}
+                  aria-describedby={
+                    errors.name ? "profile-name-error" : undefined
+                  }
                   className="h-10 px-3"
                 />
-                {nameError ? (
-                  <p
-                    id="profile-name-error"
-                    className="mt-1.5 text-sm text-destructive"
-                  >
-                    {nameError}
-                  </p>
-                ) : null}
+                <FieldError id="profile-name-error" message={errors.name} />
               </div>
 
               <div>
@@ -480,49 +413,273 @@ function ProfileContent({ user }: { user: AuthUser }) {
                   value={user.email}
                   readOnly
                   aria-describedby="profile-email-hint"
-                  className="h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
+                  className={readOnlyInputClassName}
                 />
                 <p
                   id="profile-email-hint"
                   className="mt-1.5 text-xs leading-5 text-muted-foreground"
                 >
-                  Email changes are not available yet.
+                  Email changes are not available from profile settings.
                 </p>
               </div>
 
-              <Button
-                type="submit"
-                size="lg"
+              <div>
+                <label
+                  htmlFor="profile-phone"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  Phone number
+                </label>
+                <Input
+                  id="profile-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  value={form.phone}
+                  onChange={(event) =>
+                    updateField("phone", event.target.value)
+                  }
+                  disabled={isSaving}
+                  placeholder="e.g. 01712345678"
+                  aria-invalid={Boolean(errors.phone) || undefined}
+                  aria-describedby={
+                    errors.phone
+                      ? "profile-phone-error"
+                      : "profile-phone-hint"
+                  }
+                  className="h-10 px-3"
+                />
+                <p
+                  id="profile-phone-hint"
+                  className="mt-1.5 text-xs leading-5 text-muted-foreground"
+                >
+                  Use 10–15 digits. Spaces, dashes, parentheses and a leading +
+                  are allowed.
+                </p>
+                <FieldError id="profile-phone-error" message={errors.phone} />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-district"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  District
+                </label>
+                <select
+                  id="profile-district"
+                  name="district"
+                  required
+                  value={form.district}
+                  onChange={(event) =>
+                    updateField("district", event.target.value)
+                  }
+                  disabled={isSaving}
+                  aria-invalid={Boolean(errors.district) || undefined}
+                  aria-describedby={
+                    errors.district ? "profile-district-error" : undefined
+                  }
+                  className={cn(
+                    "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+                    focusRing
+                  )}
+                >
+                  <option value="">Select district</option>
+                  {DISTRICT_GROUPS.map((group) => (
+                    <optgroup key={group.division} label={group.division}>
+                      {group.districts.map((districtName) => (
+                        <option key={districtName} value={districtName}>
+                          {districtName}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <FieldError
+                  id="profile-district-error"
+                  message={errors.district}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-image"
+                className="mb-1.5 block text-sm font-semibold text-foreground"
+              >
+                Photo URL
+              </label>
+              <Input
+                id="profile-image"
+                name="image"
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                value={form.image}
+                onChange={(event) => updateField("image", event.target.value)}
                 disabled={isSaving}
+                placeholder="https://example.com/profile-photo.jpg"
+                aria-invalid={Boolean(errors.image) || undefined}
+                aria-describedby={
+                  errors.image ? "profile-image-error" : "profile-image-hint"
+                }
+                className="h-10 px-3"
+              />
+              <p
+                id="profile-image-hint"
+                className="mt-1.5 text-xs leading-5 text-muted-foreground"
+              >
+                Enter a valid HTTP or HTTPS image URL, up to{" "}
+                {PROFILE_IMAGE_URL_MAX_LENGTH} characters. Leave blank to
+                remove your photo.
+              </p>
+              <FieldError id="profile-image-error" message={errors.image} />
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-role"
+                className="mb-1.5 block text-sm font-semibold text-foreground"
+              >
+                Account role
+              </label>
+              <Input
+                id="profile-role"
+                name="role"
+                type="text"
+                value={ROLE_LABELS[user.role]}
+                readOnly
+                aria-describedby="profile-role-hint"
+                className={readOnlyInputClassName}
+              />
+              <p
+                id="profile-role-hint"
+                className="mt-1.5 text-xs leading-5 text-muted-foreground"
+              >
+                Role and operator verification status are read-only and managed
+                by KrishiHaat.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-address"
+                className="mb-1.5 block text-sm font-semibold text-foreground"
+              >
+                Address
+              </label>
+              <textarea
+                id="profile-address"
+                name="address"
+                rows={3}
+                autoComplete="street-address"
+                value={form.address}
+                onChange={(event) =>
+                  updateField("address", event.target.value)
+                }
+                disabled={isSaving}
+                placeholder="Enter your full address"
+                aria-invalid={Boolean(errors.address) || undefined}
+                aria-describedby={
+                  errors.address
+                    ? "profile-address-error"
+                    : "profile-address-hint"
+                }
                 className={cn(
-                  "h-11 w-full px-5 text-base sm:w-auto",
+                  "min-h-24 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm",
                   focusRing
                 )}
+              />
+              <p
+                id="profile-address-hint"
+                className="mt-1.5 text-xs leading-5 text-muted-foreground"
               >
-                {isSaving ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-                    />
-                    Saving...
-                  </>
-                ) : (
-                  "Save Changes"
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                Optional. Up to {PROFILE_ADDRESS_MAX_LENGTH} characters.
+              </p>
+              <FieldError id="profile-address-error" message={errors.address} />
+            </div>
+
+            {isOperator ? (
+              <div>
+                <label
+                  htmlFor="profile-farm-name"
+                  className="mb-1.5 block text-sm font-semibold text-foreground"
+                >
+                  Farm or group name
+                </label>
+                <Input
+                  id="profile-farm-name"
+                  name="farmName"
+                  type="text"
+                  autoComplete="organization"
+                  required
+                  value={form.farmName}
+                  onChange={(event) =>
+                    updateField("farmName", event.target.value)
+                  }
+                  disabled={isSaving}
+                  placeholder="e.g. Sundarban Organic Farmers Group"
+                  aria-invalid={Boolean(errors.farmName) || undefined}
+                  aria-describedby={
+                    errors.farmName
+                      ? "profile-farm-name-error"
+                      : "profile-farm-name-hint"
+                  }
+                  className="h-10 px-3"
+                />
+                <p
+                  id="profile-farm-name-hint"
+                  className="mt-1.5 text-xs leading-5 text-muted-foreground"
+                >
+                  Required for operator accounts. This name is shown on your
+                  harvest batches.
+                </p>
+                <FieldError
+                  id="profile-farm-name-error"
+                  message={errors.farmName}
+                />
+              </div>
+            ) : null}
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSaving}
+              className={cn(
+                "h-11 w-full px-5 text-base sm:w-auto",
+                focusRing
+              )}
+            >
+              {isSaving ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                  />
+                  Saving...
+                </>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
 export function ProfileView() {
-  const { user, isPending } = useAuth();
+  const { user, isPending, refetch } = useAuth();
 
-  if (isPending || !user) {
+  if (isPending) {
     return <ProfileLoading />;
+  }
+
+  if (!user) {
+    return <ProfileLoadError onRetry={refetch} />;
   }
 
   return <ProfileContent key={user.id} user={user} />;
