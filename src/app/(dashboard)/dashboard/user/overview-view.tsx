@@ -4,6 +4,10 @@ import Link from "next/link";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  DashboardStatCard,
+  DashboardStatGridSkeleton,
+} from "@/components/dashboard/dashboard-stats";
+import {
   DashboardErrorPanel,
   DashboardPageHeader,
   DashboardStatePanel,
@@ -65,40 +69,6 @@ function StatIcon({ name }: { name: StatIconName }) {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  description,
-  icon,
-}: {
-  label: string;
-  value: string;
-  description: string;
-  icon: StatIconName;
-}) {
-  return (
-    <article className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-2 font-heading text-3xl leading-none font-semibold tracking-tight text-foreground">
-            {value}
-          </p>
-        </div>
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-secondary text-primary"
-        >
-          <StatIcon name={icon} />
-        </span>
-      </div>
-      <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        {description}
-      </p>
-    </article>
-  );
-}
-
 const browseAction = (
   <Link
     href="/batches"
@@ -124,30 +94,7 @@ export function BuyerOverviewView() {
       />
 
       {state.status === "loading" ? (
-        <section
-          role="status"
-          aria-live="polite"
-          aria-label="Loading order summary"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          <span className="sr-only">Loading your order summary...</span>
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div
-              key={index}
-              aria-hidden="true"
-              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 space-y-3">
-                  <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-                  <div className="h-8 w-28 animate-pulse rounded bg-muted" />
-                </div>
-                <div className="size-10 animate-pulse rounded-xl bg-muted" />
-              </div>
-              <div className="mt-4 h-3 w-4/5 animate-pulse rounded bg-muted" />
-            </div>
-          ))}
-        </section>
+        <DashboardStatGridSkeleton label="Loading your order summary..." />
       ) : null}
 
       {state.status === "error" ? (
@@ -181,29 +128,29 @@ function OverviewContent({
         aria-label="Order summary statistics"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <StatCard
+        <DashboardStatCard
           label="Total Orders"
           value={formatNumber(stats.totalOrders)}
           description="All pre-orders placed with your buyer account."
-          icon="orders"
+          icon={<StatIcon name="orders" />}
         />
-        <StatCard
+        <DashboardStatCard
           label="Active Orders"
           value={formatNumber(stats.activeOrders)}
           description="Orders currently confirmed or dispatched."
-          icon="active"
+          icon={<StatIcon name="active" />}
         />
-        <StatCard
+        <DashboardStatCard
           label="Total Kg Purchased"
           value={formatKg(stats.totalKgPurchased)}
           description={`Calculated from ${paidOrderLabel}.`}
-          icon="kg"
+          icon={<StatIcon name="kg" />}
         />
-        <StatCard
+        <DashboardStatCard
           label="Total Spent"
           value={formatCurrency(stats.totalSpent)}
           description="Total paid amount across successfully paid orders."
-          icon="spent"
+          icon={<StatIcon name="spent" />}
         />
       </section>
 
