@@ -217,6 +217,57 @@ export function getBatchProgressPercent(
   return Math.min(100, Math.max(0, (availableKg / totalKg) * 100));
 }
 
+function isBatchRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function batchString(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function batchNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function batchStatus(value: unknown): BatchStatus {
+  return typeof value === "string" &&
+    (BATCH_STATUSES as readonly string[]).includes(value)
+    ? (value as BatchStatus)
+    : "open";
+}
+
+export function normalizeBatch(raw: unknown): Batch {
+  if (
+    !isBatchRecord(raw) ||
+    typeof raw._id !== "string" ||
+    typeof raw.title !== "string"
+  ) {
+    throw new Error("The batch API returned an unexpected response.");
+  }
+
+  return {
+    _id: raw._id,
+    cropId: batchString(raw.cropId),
+    cropName: batchString(raw.cropName),
+    category: batchString(raw.category),
+    title: raw.title,
+    description: batchString(raw.description),
+    image: batchString(raw.image),
+    district: batchString(raw.district),
+    harvestDate: batchString(raw.harvestDate),
+    totalKg: batchNumber(raw.totalKg),
+    availableKg: batchNumber(raw.availableKg),
+    pricePerKg: batchNumber(raw.pricePerKg),
+    minOrderKg: batchNumber(raw.minOrderKg),
+    deliveryCharge: batchNumber(raw.deliveryCharge),
+    status: batchStatus(raw.status),
+    operatorName: batchString(raw.operatorName),
+    operatorEmail: batchString(raw.operatorEmail),
+    farmName: batchString(raw.farmName),
+    createdAt: batchString(raw.createdAt),
+  };
+}
+
 export function getBatchOrderAvailability(batch: {
   status: BatchStatus;
   availableKg: number;

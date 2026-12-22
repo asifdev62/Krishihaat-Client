@@ -1,13 +1,12 @@
 import { connection } from "next/server";
 import { apiClient } from "@/lib/api-client";
 import {
-  BATCH_STATUSES,
   BATCHES_PAGE_SIZE,
   CROP_CATEGORIES,
+  normalizeBatch,
   type Batch,
   type BatchesPageData,
   type BatchSortValue,
-  type BatchStatus,
 } from "@/lib/batches";
 
 type ApiEnvelope<T> = {
@@ -30,51 +29,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function asString(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
-}
-
 function asNumber(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
-function asBatchStatus(value: unknown): BatchStatus {
-  return typeof value === "string" &&
-    (BATCH_STATUSES as readonly string[]).includes(value)
-    ? (value as BatchStatus)
-    : "open";
-}
-
-function normalizeBatch(raw: unknown): Batch {
-  if (
-    !isRecord(raw) ||
-    typeof raw._id !== "string" ||
-    typeof raw.title !== "string"
-  ) {
-    throw new Error("The harvest API returned an unexpected response.");
-  }
-
-  return {
-    _id: raw._id,
-    cropId: asString(raw.cropId),
-    cropName: asString(raw.cropName),
-    category: asString(raw.category),
-    title: raw.title,
-    description: asString(raw.description),
-    image: asString(raw.image),
-    district: asString(raw.district),
-    harvestDate: asString(raw.harvestDate),
-    totalKg: asNumber(raw.totalKg),
-    availableKg: asNumber(raw.availableKg),
-    pricePerKg: asNumber(raw.pricePerKg),
-    minOrderKg: asNumber(raw.minOrderKg),
-    deliveryCharge: asNumber(raw.deliveryCharge),
-    status: asBatchStatus(raw.status),
-    operatorName: asString(raw.operatorName),
-    operatorEmail: asString(raw.operatorEmail),
-    farmName: asString(raw.farmName),
-    createdAt: asString(raw.createdAt),
-  };
 }
 
 /**

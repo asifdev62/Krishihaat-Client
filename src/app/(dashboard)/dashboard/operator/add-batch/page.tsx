@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder";
+import { AddBatchView } from "./add-batch-view";
 
 export const metadata: Metadata = {
   title: "Add Batch | KrishiHaat",
@@ -7,10 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AddBatchPage() {
-  return (
-    <DashboardPlaceholder
-      title="Add harvest batch"
-      description="Your operator account is verified. The harvest batch creation form will be added in the next batches task."
-    />
-  );
+  return <AddBatchView />;
 }
