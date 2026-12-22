@@ -1,0 +1,496 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { cn } from "cn";
+import { toast } from "sonner";
+import { useAuth } from "@/components/providers/auth-provider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ApiClientError } from "@/lib/api-client";
+import { buildSignInPath } from "@/lib/auth-roles";
+import { formatCurrency, formatKg, formatNumber } from "@/lib/batches";
+import { DISTRICT_GROUPS, isBangladeshDistrict } from "@/lib/districts";
+import {
+  calculateOrderSummary,
+  validateOrderForm,
+  type OrderFormErrors,
+  type OrderFormField,
+} from "@/lib/order-form";
+import { createOrder } from "@/lib/orders-api";
+
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const FIELD_IDS: Record<OrderFormField, string> = {
+  phone: "order-phone",
+  district: "order-district",
+  address: "order-address",
+  quantityKg: "order-quantity",
+};
+
+const FIELD_ORDER: readonly OrderFormField[] = [
+  "phone",
+  "district",
+  "address",
+  "quantityKg",
+];
+
+type BatchOrderFormProps = {
+  batchId: string;
+  pricePerKg: number;
+  deliveryCharge: number;
+  minOrderKg: number;
+  availableKg: number;
+};
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <p id={id} className="mt-1.5 text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
+export function BatchOrderForm({
+  batchId,
+  pricePerKg,
+  deliveryCharge,
+  minOrderKg,
+  availableKg,
+}: BatchOrderFormProps) {
+  const router = useRouter();
+  const { user, refetch } = useAuth();
+  const submittingRef = useRef(false);
+  const initialDistrict =
+    user?.district && isBangladeshDistrict(user.district)
+      ? user.district
+      : "";
+
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [district, setDistrict] = useState(initialDistrict);
+  const [address, setAddress] = useState(user?.address ?? "");
+  const [quantityKg, setQuantityKg] = useState("");
+  const [errors, setErrors] = useState<OrderFormErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const summary = calculateOrderSummary(quantityKg, pricePerKg, deliveryCharge);
+  const batchPath = `/batches/${batchId}`;
+
+  function clearError(field: OrderFormField) {
+    setErrors((previous) => {
+      if (!previous[field]) {
+        return previous;
+      }
+
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+    setFormError(null);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (submittingRef.current) {
+      return;
+    }
+
+    setFormError(null);
+
+    const nextErrors = validateOrderForm(
+      { phone, district, address, quantityKg },
+      { minOrderKg, availableKg }
+    );
+    setErrors(nextErrors);
+
+    const firstInvalidField = FIELD_ORDER.find((field) => nextErrors[field]);
+
+    if (firstInvalidField) {
+      toast.error("Please fix the highlighted order details.");
+      document.getElementById(FIELD_IDS[firstInvalidField])?.focus();
+      return;
+    }
+
+    const parsedQuantity = Number(quantityKg.trim());
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
+    let keepLoadingForRedirect = false;
+
+    try {
+      // Use the backend's actual checkout field names. Identity, pricing,
+      // totalAmount, tranId and payment state are all computed server-side.
+      const result = await createOrder({
+        batchId,
+        quantityKg: parsedQuantity,
+        buyerPhone: phone.trim(),
+        deliveryAddress: address.trim(),
+        deliveryDistrict: district,
+      });
+
+      keepLoadingForRedirect = true;
+      window.location.assign(result.gatewayPageUrl);
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        if (error.status === 401) {
+          const message =
+            "Your session has expired. Please sign in again to continue your pre-order.";
+          setFormError(message);
+          toast.error(message);
+          router.replace(buildSignInPath(batchPath));
+          return;
+        }
+
+        if (error.status === 403) {
+          const message =
+            "Only buyers can place orders. Please use a buyer account to continue.";
+          setFormError(message);
+          toast.error(message);
+          void refetch();
+          return;
+        }
+
+        if (error.status === 409) {
+          const stockConflict = /quantity|stock|available/i.test(
+            error.message
+          );
+          const message = stockConflict
+            ? "That quantity is no longer available. We refreshed this harvest's current availability."
+            : error.message ||
+              "This harvest is not available for that order right now. Availability has been refreshed.";
+
+          if (stockConflict) {
+            setErrors({
+              quantityKg:
+                "Requested quantity is no longer available. Please review the updated availability.",
+            });
+          }
+
+          setFormError(message);
+          toast.error(message);
+          router.refresh();
+          return;
+        }
+
+        if (error.status === 404) {
+          const message =
+            "This harvest could not be found. It may have been removed.";
+          setFormError(message);
+          toast.error(message);
+          router.refresh();
+          return;
+        }
+
+        if (error.status === 400) {
+          const message =
+            error.message ||
+            "Please check your order details and try again.";
+
+          if (/quantity/i.test(message)) {
+            setErrors({ quantityKg: message });
+          } else if (/phone|contact/i.test(message)) {
+            setErrors({ phone: message });
+          } else if (/district/i.test(message)) {
+            setErrors({ district: message });
+          } else if (/address/i.test(message)) {
+            setErrors({ address: message });
+          }
+
+          setFormError(message);
+          toast.error(message);
+          return;
+        }
+
+        const fallbackMessage =
+          error.status === 0
+            ? "We couldn't reach the server. Please check your connection and try again."
+            : "We couldn't start the payment right now. Please try again in a moment.";
+        setFormError(fallbackMessage);
+        toast.error(fallbackMessage);
+        return;
+      }
+
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't start the payment right now. Please try again.";
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      if (!keepLoadingForRedirect) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    }
+  }
+
+  return (
+    <section aria-labelledby="order-form-heading">
+      <h2
+        id="order-form-heading"
+        className="font-heading text-xl leading-snug font-semibold tracking-tight text-primary"
+      >
+        Pre-order this harvest
+      </h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+        Reserve kilograms now and complete payment securely with SSLCommerz.
+      </p>
+
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="mt-4 space-y-4"
+        aria-busy={isSubmitting}
+      >
+        {formError ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+          >
+            {formError}
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="order-name"
+              className="mb-1.5 block text-sm font-semibold text-foreground"
+            >
+              Full name
+            </label>
+            <Input
+              id="order-name"
+              name="name"
+              type="text"
+              value={user?.name ?? ""}
+              readOnly
+              className="h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="order-email"
+              className="mb-1.5 block text-sm font-semibold text-foreground"
+            >
+              Email address
+            </label>
+            <Input
+              id="order-email"
+              name="email"
+              type="email"
+              value={user?.email ?? ""}
+              readOnly
+              className="h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="order-phone"
+              className="mb-1.5 block text-sm font-semibold text-foreground"
+            >
+              Phone number
+            </label>
+            <Input
+              id="order-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                clearError("phone");
+              }}
+              disabled={isSubmitting}
+              placeholder="e.g. 01712345678"
+              aria-invalid={Boolean(errors.phone) || undefined}
+              aria-describedby={errors.phone ? "order-phone-error" : undefined}
+              className="h-10 px-3"
+            />
+            <FieldError id="order-phone-error" message={errors.phone} />
+          </div>
+
+          <div>
+            <label
+              htmlFor="order-district"
+              className="mb-1.5 block text-sm font-semibold text-foreground"
+            >
+              Delivery district
+            </label>
+            <select
+              id="order-district"
+              name="district"
+              required
+              value={district}
+              onChange={(event) => {
+                setDistrict(event.target.value);
+                clearError("district");
+              }}
+              disabled={isSubmitting}
+              aria-invalid={Boolean(errors.district) || undefined}
+              aria-describedby={
+                errors.district ? "order-district-error" : undefined
+              }
+              className={cn(
+                "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+                focusRing
+              )}
+            >
+              <option value="">Select district</option>
+              {DISTRICT_GROUPS.map((group) => (
+                <optgroup key={group.division} label={group.division}>
+                  {group.districts.map((districtName) => (
+                    <option key={districtName} value={districtName}>
+                      {districtName}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <FieldError id="order-district-error" message={errors.district} />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="order-address"
+            className="mb-1.5 block text-sm font-semibold text-foreground"
+          >
+            Delivery address
+          </label>
+          <textarea
+            id="order-address"
+            name="address"
+            required
+            rows={3}
+            maxLength={500}
+            value={address}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              clearError("address");
+            }}
+            disabled={isSubmitting}
+            placeholder="House, road, area and landmark"
+            aria-invalid={Boolean(errors.address) || undefined}
+            aria-describedby={
+              errors.address ? "order-address-error" : undefined
+            }
+            className={cn(
+              "w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+              focusRing
+            )}
+          />
+          <FieldError id="order-address-error" message={errors.address} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="order-quantity"
+            className="mb-1.5 block text-sm font-semibold text-foreground"
+          >
+            Quantity (kg)
+          </label>
+          <Input
+            id="order-quantity"
+            name="quantityKg"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            required
+            value={quantityKg}
+            onChange={(event) => {
+              setQuantityKg(event.target.value);
+              clearError("quantityKg");
+            }}
+            disabled={isSubmitting}
+            placeholder={`e.g. ${formatNumber(minOrderKg)}`}
+            aria-invalid={Boolean(errors.quantityKg) || undefined}
+            aria-describedby={
+              errors.quantityKg ? "order-quantity-error" : "order-quantity-hint"
+            }
+            className="h-10 px-3"
+          />
+          <p
+            id="order-quantity-hint"
+            className="mt-1.5 text-xs leading-5 text-muted-foreground"
+          >
+            Minimum {formatKg(minOrderKg)} · Up to {formatKg(availableKg)}{" "}
+            available
+          </p>
+          <FieldError id="order-quantity-error" message={errors.quantityKg} />
+        </div>
+
+        <div className="rounded-xl border border-border/70 bg-muted/50 p-4">
+          <h3 className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+            Order summary
+          </h3>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">
+                {formatKg(summary.quantityKg)} ×{" "}
+                {formatCurrency(pricePerKg)}
+              </dt>
+              <dd className="font-semibold text-foreground">
+                {formatCurrency(summary.subtotal)}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Delivery charge</dt>
+              <dd className="font-semibold text-foreground">
+                {formatCurrency(summary.deliveryCharge)}
+              </dd>
+            </div>
+            <div
+              aria-live="polite"
+              className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5"
+            >
+              <dt className="font-semibold text-foreground">Total</dt>
+              <dd className="font-heading text-xl font-semibold text-primary">
+                {formatCurrency(summary.total)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting}
+          className={cn("h-11 w-full px-5 text-base", focusRing)}
+        >
+          {isSubmitting ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+              />
+              Starting secure payment...
+            </>
+          ) : (
+            "Proceed to Secure Payment"
+          )}
+        </Button>
+
+        <p className="text-center text-xs leading-5 text-muted-foreground">
+          Final amount and delivery details are verified by KrishiHaat before
+          payment.
+        </p>
+      </form>
+    </section>
+  );
+}

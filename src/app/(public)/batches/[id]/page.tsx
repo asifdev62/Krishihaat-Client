@@ -465,6 +465,10 @@ export default async function BatchDetailsPage({
                     batchId={batch._id}
                     canOrder={availability.canOrder}
                     unavailableReason={availability.reason}
+                    pricePerKg={batch.pricePerKg}
+                    deliveryCharge={batch.deliveryCharge}
+                    minOrderKg={batch.minOrderKg}
+                    availableKg={batch.availableKg}
                   />
                 </div>
 

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { cn } from "cn";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { buildSignInPath } from "@/lib/auth-roles";
+import { BatchOrderForm } from "./batch-order-form";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -16,15 +16,22 @@ type BatchOrderActionProps = {
   batchId: string;
   canOrder: boolean;
   unavailableReason: string | null;
+  pricePerKg: number;
+  deliveryCharge: number;
+  minOrderKg: number;
+  availableKg: number;
 };
 
 export function BatchOrderAction({
   batchId,
   canOrder,
   unavailableReason,
+  pricePerKg,
+  deliveryCharge,
+  minOrderKg,
+  availableKg,
 }: BatchOrderActionProps) {
   const { user, isPending } = useAuth();
-  const [notice, setNotice] = useState<string | null>(null);
   const batchPath = `/batches/${batchId}`;
 
   if (!canOrder) {
@@ -115,28 +122,13 @@ export function BatchOrderAction({
   }
 
   return (
-    <div className="space-y-2.5">
-      <Button
-        type="button"
-        size="lg"
-        onClick={() => {
-          setNotice(
-            "Pre-order checkout will be available in the next step. Your buyer account is ready to order."
-          );
-        }}
-        aria-describedby={noteId}
-        className={cn("h-11 w-full px-5 text-base", focusRing)}
-      >
-        Pre-order Now
-      </Button>
-      <p
-        id={noteId}
-        role="status"
-        className="text-center text-sm leading-6 text-muted-foreground"
-      >
-        {notice ??
-          "You can pre-order this harvest with your buyer account."}
-      </p>
-    </div>
+    <BatchOrderForm
+      key={user.id}
+      batchId={batchId}
+      pricePerKg={pricePerKg}
+      deliveryCharge={deliveryCharge}
+      minOrderKg={minOrderKg}
+      availableKg={availableKg}
+    />
   );
 }
