@@ -1,5 +1,6 @@
 import { ApiClientError } from "@/lib/api-client";
 import { isUserRole, type UserRole } from "@/lib/auth-roles";
+import { BATCH_STATUSES, type BatchStatus } from "@/lib/batches";
 import {
   isPaymentRecordStatus,
   type PaymentRecordStatus,
@@ -61,6 +62,46 @@ export type AdminPaymentsListing = {
   payments: AdminPayment[];
   totalValidRevenue: number;
 };
+
+export type AdminStatsChartPoint = {
+  category: string;
+  revenue: number;
+  paymentCount: number;
+};
+
+export type AdminStatsChart = {
+  type: string;
+  currency: string;
+  data: AdminStatsChartPoint[];
+};
+
+export type AdminStats = {
+  totalUsers: number;
+  totalOperators: number;
+  pendingOperatorVerifications: number;
+  totalBatches: number;
+  totalRevenue: number;
+  chart: AdminStatsChart;
+};
+
+export type AdminBatch = {
+  _id: string;
+  cropId: string;
+  cropName: string;
+  category: string;
+  title: string;
+  image: string;
+  operatorName: string;
+  operatorEmail: string;
+  harvestDate: string;
+  totalKg: number;
+  availableKg: number;
+  pricePerKg: number;
+  status: BatchStatus;
+  createdAt: string;
+};
+
+export type AdminBatchStatusFilter = "all" | BatchStatus;
 
 export type AdminUserRoleFilter = "all" | UserRole;
 
@@ -189,6 +230,13 @@ function isHttpOrHttpsUrl(value: string): boolean {
   }
 }
 
+function isAdminBatchStatus(value: unknown): value is BatchStatus {
+  return (
+    typeof value === "string" &&
+    (BATCH_STATUSES as readonly string[]).includes(value)
+  );
+}
+
 export function formatAdminDate(value: string | null): string {
   if (!value) {
     return "Unavailable";
@@ -294,6 +342,88 @@ export function normalizeAdminPaymentsListing(
     payments: raw.payments.map(normalizeAdminPayment),
     totalValidRevenue: asNonNegativeNumber(raw.totalValidRevenue),
   };
+}
+
+export function normalizeAdminStats(raw: unknown): AdminStats {
+  if (!isRecord(raw)) {
+    throw new Error(
+      "The admin statistics API returned an unexpected response."
+    );
+  }
+
+  const chart = isRecord(raw.chart) ? raw.chart : null;
+  const chartType = chart ? asString(chart.type).trim() : "";
+  const chartCurrency = chart ? asString(chart.currency).trim() : "";
+  const rawChartData =
+    chart && Array.isArray(chart.data) ? chart.data : [];
+
+  const chartData = rawChartData.flatMap(
+    (item): AdminStatsChartPoint[] => {
+      if (!isRecord(item)) {
+        return [];
+      }
+
+      const category = asString(item.category).trim() || "Uncategorized";
+
+      return [
+        {
+          category,
+          revenue: asNonNegativeNumber(item.revenue),
+          paymentCount: asNonNegativeNumber(item.paymentCount),
+        },
+      ];
+    }
+  );
+
+  return {
+    totalUsers: asNonNegativeNumber(raw.totalUsers),
+    totalOperators: asNonNegativeNumber(raw.totalOperators),
+    pendingOperatorVerifications: asNonNegativeNumber(
+      raw.pendingOperatorVerifications
+    ),
+    totalBatches: asNonNegativeNumber(raw.totalBatches),
+    totalRevenue: asNonNegativeNumber(raw.totalRevenue),
+    chart: {
+      type: chartType || "revenueByCategory",
+      currency: chartCurrency || "BDT",
+      data: chartData,
+    },
+  };
+}
+
+export function normalizeAdminBatch(raw: unknown): AdminBatch {
+  if (!isRecord(raw)) {
+    throw new Error("The admin batches API returned an unexpected response.");
+  }
+
+  const batchId = toIdString(raw._id).trim();
+
+  if (!batchId || !isAdminBatchStatus(raw.status)) {
+    throw new Error("The admin batches API returned an unexpected response.");
+  }
+
+  return {
+    _id: batchId,
+    cropId: toIdString(raw.cropId),
+    cropName: asString(raw.cropName),
+    category: asString(raw.category),
+    title: asString(raw.title),
+    image: asString(raw.image),
+    operatorName: asString(raw.operatorName),
+    operatorEmail: asString(raw.operatorEmail),
+    harvestDate: toIsoDateString(raw.harvestDate),
+    totalKg: asNonNegativeNumber(raw.totalKg),
+    availableKg: asNonNegativeNumber(raw.availableKg),
+    pricePerKg: asNonNegativeNumber(raw.pricePerKg),
+    status: raw.status,
+    createdAt: toIsoDateString(raw.createdAt),
+  };
+}
+
+export function getAdminBatchSoldKg(
+  batch: Pick<AdminBatch, "totalKg" | "availableKg">
+): number {
+  return Math.max(0, batch.totalKg - batch.availableKg);
 }
 
 export function filterAdminUsersByRole(

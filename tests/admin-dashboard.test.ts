@@ -6,15 +6,19 @@ import {
   filterAdminPaymentsByStatus,
   filterAdminUsersByRole,
   formatAdminDate,
+  getAdminBatchSoldKg,
   mapAdminActionError,
+  normalizeAdminBatch,
   normalizeAdminCrop,
   normalizeAdminPaymentsListing,
+  normalizeAdminStats,
   normalizeAdminUser,
   parseAdminCropList,
   toAdminCropFormValues,
   toCreateCropPayload,
   toUpdateCropPayload,
   validateAdminCropForm,
+  type AdminBatch,
   type AdminCrop,
   type AdminPayment,
   type AdminUser,
@@ -68,6 +72,26 @@ function buildPayment(overrides: Partial<AdminPayment> = {}): AdminPayment {
     status: "VALID",
     cardType: "VISA",
     createdAt: "2026-05-01T10:30:00.000Z",
+    ...overrides,
+  };
+}
+
+function buildBatch(overrides: Partial<AdminBatch> = {}): AdminBatch {
+  return {
+    _id: "batch-1",
+    cropId: "crop-1",
+    cropName: "Himsagar Mango",
+    category: "Fruit",
+    title: "Fresh Mangoes",
+    image: "https://example.com/mango.jpg",
+    operatorName: "Rahim Uddin",
+    operatorEmail: "rahim@example.com",
+    harvestDate: "2026-06-01T00:00:00.000Z",
+    totalKg: 100,
+    availableKg: 60,
+    pricePerKg: 120,
+    status: "delivered",
+    createdAt: "2026-04-01T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -281,6 +305,129 @@ test("admin user and payment normalizers whitelist only required fields", () => 
   assert.throws(() =>
     normalizeAdminPaymentsListing({ payments: "not-an-array" })
   );
+});
+
+test("normalizeAdminStats maps metrics and chart points with graceful fallbacks", () => {
+  const stats = normalizeAdminStats({
+    totalUsers: 6,
+    totalOperators: 3,
+    pendingOperatorVerifications: 2,
+    totalBatches: 4,
+    totalRevenue: 225,
+    chart: {
+      type: "revenueByCategory",
+      currency: "BDT",
+      data: [
+        { category: " Fruit ", revenue: 150, paymentCount: 2 },
+        { category: "", revenue: "invalid", paymentCount: -3 },
+        null,
+        { category: "Vegetables", revenue: 75, paymentCount: 1 },
+      ],
+    },
+  });
+
+  assert.deepEqual(stats, {
+    totalUsers: 6,
+    totalOperators: 3,
+    pendingOperatorVerifications: 2,
+    totalBatches: 4,
+    totalRevenue: 225,
+    chart: {
+      type: "revenueByCategory",
+      currency: "BDT",
+      data: [
+        { category: "Fruit", revenue: 150, paymentCount: 2 },
+        { category: "Uncategorized", revenue: 0, paymentCount: 0 },
+        { category: "Vegetables", revenue: 75, paymentCount: 1 },
+      ],
+    },
+  });
+
+  const fallback = normalizeAdminStats({});
+  assert.deepEqual(fallback, {
+    totalUsers: 0,
+    totalOperators: 0,
+    pendingOperatorVerifications: 0,
+    totalBatches: 0,
+    totalRevenue: 0,
+    chart: {
+      type: "revenueByCategory",
+      currency: "BDT",
+      data: [],
+    },
+  });
+
+  const malformedChart = normalizeAdminStats({
+    totalUsers: -5,
+    totalRevenue: "not-a-number",
+    chart: {
+      data: "not-an-array",
+    },
+  });
+  assert.equal(malformedChart.totalUsers, 0);
+  assert.equal(malformedChart.totalRevenue, 0);
+  assert.deepEqual(malformedChart.chart.data, []);
+
+  assert.throws(
+    () => normalizeAdminStats(null),
+    /unexpected response/i
+  );
+});
+
+test("normalizeAdminBatch keeps admin batch fields and derives sold quantity safely", () => {
+  const batch = normalizeAdminBatch({
+    _id: "batch-1",
+    cropId: "crop-1",
+    cropName: "Himsagar Mango",
+    category: "Fruit",
+    title: "Fresh Mangoes",
+    image: "https://example.com/mango.jpg",
+    operatorName: "Rahim Uddin",
+    operatorEmail: "rahim@example.com",
+    harvestDate: "2026-06-01T00:00:00.000Z",
+    totalKg: 100,
+    availableKg: 60,
+    pricePerKg: 120,
+    status: "delivered",
+    createdAt: "2026-04-01T00:00:00.000Z",
+    description: "must not be exposed",
+    district: "Rajshahi",
+    farmName: "Rahim Farm",
+    minOrderKg: 5,
+    deliveryCharge: 50,
+    secretInternal: "must not be exposed",
+  });
+
+  assert.deepEqual(batch, buildBatch());
+  assert.equal("description" in batch, false);
+  assert.equal("district" in batch, false);
+  assert.equal("farmName" in batch, false);
+  assert.equal("secretInternal" in batch, false);
+  assert.equal(getAdminBatchSoldKg(batch), 40);
+  assert.equal(getAdminBatchSoldKg({ totalKg: 10, availableKg: 15 }), 0);
+
+  const partial = normalizeAdminBatch({
+    _id: "batch-2",
+    status: "open",
+    totalKg: "invalid",
+    availableKg: -5,
+  });
+  assert.equal(partial.cropId, "");
+  assert.equal(partial.title, "");
+  assert.equal(partial.totalKg, 0);
+  assert.equal(partial.availableKg, 0);
+  assert.equal(partial.pricePerKg, 0);
+  assert.equal(partial.harvestDate, "");
+
+  assert.throws(
+    () => normalizeAdminBatch({ _id: "batch-3", status: "unknown" }),
+    /unexpected response/i
+  );
+  assert.throws(
+    () => normalizeAdminBatch({ status: "open" }),
+    /unexpected response/i
+  );
+  assert.throws(() => normalizeAdminBatch(null), /unexpected response/i);
 });
 
 test("mapAdminActionError handles authorization, missing records, conflicts and server errors", () => {

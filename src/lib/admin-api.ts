@@ -1,10 +1,15 @@
 import { apiClient } from "@/lib/api-client";
 import {
+  normalizeAdminBatch,
   normalizeAdminPaymentsListing,
+  normalizeAdminStats,
   normalizeAdminUser,
+  type AdminBatch,
   type AdminPaymentsListing,
+  type AdminStats,
   type AdminUser,
 } from "@/lib/admin-dashboard";
+import type { BatchStatus } from "@/lib/batches";
 
 type ApiEnvelope<T> = {
   success?: boolean;
@@ -76,4 +81,40 @@ export async function getAdminPayments(): Promise<AdminPaymentsListing> {
       "The admin payments API returned an unexpected response."
     )
   );
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const response = await apiClient.get<ApiEnvelope<unknown>>(
+    "/api/admin/stats",
+    { auth: true }
+  );
+
+  return normalizeAdminStats(
+    requireEnvelopeData(
+      response,
+      "The admin statistics API returned an unexpected response."
+    )
+  );
+}
+
+export async function getAdminBatches(
+  status?: BatchStatus
+): Promise<AdminBatch[]> {
+  const response = await apiClient.get<ApiEnvelope<unknown>>(
+    "/api/admin/batches",
+    {
+      auth: true,
+      query: status ? { status } : undefined,
+    }
+  );
+  const data = requireEnvelopeData(
+    response,
+    "The admin batches API returned an unexpected response."
+  );
+
+  if (!Array.isArray(data)) {
+    throw new Error("The admin batches API returned an unexpected response.");
+  }
+
+  return data.map((rawBatch) => normalizeAdminBatch(rawBatch));
 }

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { ApiClientError } from "@/lib/api-client";
 import {
+  getAdminBatches,
   getAdminPayments,
+  getAdminStats,
   getAdminUsers,
   verifyOperator,
 } from "@/lib/admin-api";
@@ -101,6 +103,26 @@ function buildUserPayload(overrides: Record<string, unknown> = {}) {
     role: "operator",
     isVerified: false,
     createdAt: "2026-02-01T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function buildAdminBatchPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    _id: "batch-1",
+    cropId: "crop-1",
+    cropName: "Himsagar Mango",
+    category: "Fruit",
+    title: "Fresh Mangoes",
+    image: "https://example.com/mango.jpg",
+    operatorName: "Rahim Uddin",
+    operatorEmail: "rahim@example.com",
+    harvestDate: "2026-06-01T00:00:00.000Z",
+    totalKg: 100,
+    availableKg: 60,
+    pricePerKg: 120,
+    status: "delivered",
+    createdAt: "2026-04-01T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -423,6 +445,140 @@ test("getAdminPayments authenticates, normalizes payment rows and returns total 
   assert.equal(JSON.stringify(listing).includes("gatewayPayload"), false);
   assert.equal(JSON.stringify(listing).includes("order-secret"), false);
   assert.equal(capturedRequests.length, 1);
+});
+
+test("getAdminStats authenticates and normalizes overview metrics and chart data", async () => {
+  installApiMock((request) => {
+    assert.equal(request.method, "GET");
+    assert.equal(request.url, "http://api.test/api/admin/stats");
+    assert.equal(request.authorization, "Bearer test-jwt");
+    assert.equal(request.body, undefined);
+
+    return jsonResponse({
+      success: true,
+      message: "Admin statistics retrieved successfully.",
+      data: {
+        totalUsers: 6,
+        totalOperators: 3,
+        pendingOperatorVerifications: 2,
+        totalBatches: 4,
+        totalRevenue: 225,
+        chart: {
+          type: "revenueByCategory",
+          currency: "BDT",
+          data: [
+            { category: "Fruit", revenue: 150, paymentCount: 2 },
+            { category: "Vegetables", revenue: 75, paymentCount: 1 },
+          ],
+        },
+      },
+    });
+  });
+
+  const stats = await getAdminStats();
+
+  assert.deepEqual(stats, {
+    totalUsers: 6,
+    totalOperators: 3,
+    pendingOperatorVerifications: 2,
+    totalBatches: 4,
+    totalRevenue: 225,
+    chart: {
+      type: "revenueByCategory",
+      currency: "BDT",
+      data: [
+        { category: "Fruit", revenue: 150, paymentCount: 2 },
+        { category: "Vegetables", revenue: 75, paymentCount: 1 },
+      ],
+    },
+  });
+  assert.equal(capturedRequests.length, 1);
+});
+
+test("getAdminBatches omits the status query for All and sends it when filtering", async () => {
+  installApiMock((request) => {
+    assert.equal(request.method, "GET");
+    assert.equal(request.url, "http://api.test/api/admin/batches");
+    assert.equal(request.authorization, "Bearer test-jwt");
+
+    return jsonResponse({
+      success: true,
+      message: "Batches retrieved successfully.",
+      data: [
+        buildAdminBatchPayload(),
+        buildAdminBatchPayload({
+          _id: "batch-2",
+          title: "Open Rice Batch",
+          status: "open",
+        }),
+      ],
+    });
+  });
+
+  const allBatches = await getAdminBatches();
+
+  assert.equal(allBatches.length, 2);
+  assert.equal(allBatches[0]._id, "batch-1");
+  assert.equal(allBatches[0].cropName, "Himsagar Mango");
+  assert.equal(allBatches[0].totalKg, 100);
+  assert.equal(allBatches[0].availableKg, 60);
+  assert.equal(allBatches[0].status, "delivered");
+  assert.equal(allBatches[1].status, "open");
+  assert.equal(capturedRequests.length, 1);
+  assert.equal(capturedRequests[0].url.includes("status"), false);
+
+  installApiMock((request) => {
+    assert.equal(request.method, "GET");
+    assert.equal(
+      request.url,
+      "http://api.test/api/admin/batches?status=delivered"
+    );
+    assert.equal(request.authorization, "Bearer test-jwt");
+
+    return jsonResponse({
+      success: true,
+      message: "Batches retrieved successfully.",
+      data: [buildAdminBatchPayload()],
+    });
+  });
+
+  const deliveredBatches = await getAdminBatches("delivered");
+
+  assert.equal(deliveredBatches.length, 1);
+  assert.equal(deliveredBatches[0].status, "delivered");
+  assert.equal(capturedRequests.length, 1);
+  assert.equal(
+    capturedRequests[0].url,
+    "http://api.test/api/admin/batches?status=delivered"
+  );
+});
+
+test("getAdminStats and getAdminBatches reject malformed envelope data", async () => {
+  installApiMock(() =>
+    jsonResponse({
+      success: true,
+      message: "Unexpected payload.",
+      data: "not-an-object",
+    })
+  );
+
+  await assert.rejects(
+    () => getAdminStats(),
+    /unexpected response/i
+  );
+
+  installApiMock(() =>
+    jsonResponse({
+      success: true,
+      message: "Unexpected payload.",
+      data: { batches: [] },
+    })
+  );
+
+  await assert.rejects(
+    () => getAdminBatches(),
+    /unexpected response/i
+  );
 });
 
 test("admin API errors propagate 401, 403, 404 and 409 statuses for UI handling", async () => {

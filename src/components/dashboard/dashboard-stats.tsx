@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "cn";
 
 export function DashboardStatCard({
   label,
@@ -37,16 +38,18 @@ export function DashboardStatCard({
 export function DashboardStatGridSkeleton({
   label,
   count = 4,
+  className,
 }: {
   label: string;
   count?: number;
+  className?: string;
 }) {
   return (
     <section
       role="status"
       aria-live="polite"
       aria-label={label}
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-4", className)}
     >
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }).map((_, index) => (
