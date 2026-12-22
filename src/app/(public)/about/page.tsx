@@ -236,7 +236,7 @@ export default function AboutPage() {
                 width={736}
                 height={1298}
                 sizes="(min-width: 1024px) 46vw, 100vw"
-                className="h-auto w-full object-cover"
+                className="h-64 w-full object-cover sm:h-80 lg:h-96"
               />
             </div>
           </div>
