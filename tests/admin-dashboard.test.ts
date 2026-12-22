@@ -1,0 +1,361 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ApiClientError } from "@/lib/api-client";
+import {
+  INITIAL_ADMIN_CROP_FORM_VALUES,
+  filterAdminPaymentsByStatus,
+  filterAdminUsersByRole,
+  formatAdminDate,
+  mapAdminActionError,
+  normalizeAdminCrop,
+  normalizeAdminPaymentsListing,
+  normalizeAdminUser,
+  parseAdminCropList,
+  toAdminCropFormValues,
+  toCreateCropPayload,
+  toUpdateCropPayload,
+  validateAdminCropForm,
+  type AdminCrop,
+  type AdminPayment,
+  type AdminUser,
+} from "@/lib/admin-dashboard";
+import {
+  ROLE_DASHBOARD_PATHS,
+  isUserRole,
+  normalizeUserRole,
+} from "@/lib/auth-roles";
+
+function buildCrop(overrides: Partial<AdminCrop> = {}): AdminCrop {
+  return {
+    _id: "crop-1",
+    name: "Himsagar Mango",
+    slug: "himsagar-mango",
+    category: "Fruit",
+    varieties: ["Himsagar"],
+    originDistricts: ["Rajshahi"],
+    seasons: ["May to July"],
+    image: "https://example.com/mango.jpg",
+    description: "Sweet mangoes from Rajshahi.",
+    isActive: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-02T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function buildUser(overrides: Partial<AdminUser> = {}): AdminUser {
+  return {
+    _id: "user-1",
+    name: "Ayesha Rahman",
+    email: "buyer@example.com",
+    image: "https://example.com/avatar.jpg",
+    role: "user",
+    isVerified: false,
+    createdAt: "2026-02-01T10:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function buildPayment(overrides: Partial<AdminPayment> = {}): AdminPayment {
+  return {
+    _id: "payment-1",
+    tranId: "TRAN-123",
+    buyerEmail: "buyer@example.com",
+    operatorEmail: "operator@example.com",
+    cropName: "Himsagar Mango",
+    amount: 1250,
+    currency: "BDT",
+    status: "VALID",
+    cardType: "VISA",
+    createdAt: "2026-05-01T10:30:00.000Z",
+    ...overrides,
+  };
+}
+
+test("normalizeAdminCrop keeps the full crop contract and rejects malformed payloads", () => {
+  const crop = normalizeAdminCrop({
+    _id: "crop-1",
+    name: "  Himsagar Mango  ",
+    slug: " himsagar-mango ",
+    category: " Fruit ",
+    varieties: ["Himsagar", "  ", 42, " Langra "],
+    originDistricts: ["Rajshahi"],
+    seasons: ["May to July", "Summer"],
+    image: "https://example.com/mango.jpg",
+    description: "  Sweet mangoes.  ",
+    isActive: true,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-02T00:00:00.000Z",
+  });
+
+  assert.deepEqual(crop, buildCrop({
+    varieties: ["Himsagar", "Langra"],
+    seasons: ["May to July", "Summer"],
+    description: "Sweet mangoes.",
+    name: "Himsagar Mango",
+    slug: "himsagar-mango",
+    category: "Fruit",
+  }));
+
+  assert.throws(
+    () => normalizeAdminCrop({ name: "Missing id" }),
+    /unexpected response/i
+  );
+  assert.throws(() => normalizeAdminCrop(null), /unexpected response/i);
+});
+
+test("crop form validation and payload conversion follow backend constraints", () => {
+  const validValues = {
+    ...INITIAL_ADMIN_CROP_FORM_VALUES,
+    name: "  Himsagar Mango ",
+    slug: "himsagar-mango",
+    category: "Fruit",
+    seasons: "May to July, Summer",
+    varieties: "Himsagar,  Langra ",
+    originDistricts: "Rajshahi, Chapainawabganj",
+    image: "https://example.com/mango.jpg",
+    description: "  Sweet mangoes. ",
+  };
+
+  assert.deepEqual(validateAdminCropForm(validValues), {});
+  assert.deepEqual(parseAdminCropList("a, , b ,"), ["a", "b"]);
+
+  assert.deepEqual(toCreateCropPayload(validValues), {
+    name: "Himsagar Mango",
+    slug: "himsagar-mango",
+    category: "Fruit",
+    seasons: ["May to July", "Summer"],
+    varieties: ["Himsagar", "Langra"],
+    originDistricts: ["Rajshahi", "Chapainawabganj"],
+    image: "https://example.com/mango.jpg",
+    description: "Sweet mangoes.",
+  });
+  assert.deepEqual(
+    toUpdateCropPayload(validValues),
+    toCreateCropPayload(validValues)
+  );
+
+  const formValues = toAdminCropFormValues(
+    buildCrop({
+      seasons: ["May to July", "Summer"],
+      varieties: ["Himsagar", "Langra"],
+      originDistricts: ["Rajshahi", "Chapainawabganj"],
+    })
+  );
+  assert.equal(formValues.seasons, "May to July, Summer");
+  assert.equal(formValues.varieties, "Himsagar, Langra");
+  assert.equal(formValues.originDistricts, "Rajshahi, Chapainawabganj");
+
+  const invalid = validateAdminCropForm({
+    ...INITIAL_ADMIN_CROP_FORM_VALUES,
+    name: "A",
+    slug: "Bad Slug!",
+    category: "",
+    seasons: Array.from({ length: 21 }, (_, index) => `Season ${index + 1}`).join(
+      ", "
+    ),
+    varieties: "x".repeat(121),
+    originDistricts: "d".repeat(81),
+    image: "javascript:alert(1)",
+    description: "d".repeat(2001),
+  });
+
+  assert.match(invalid.name ?? "", /at least 2/i);
+  assert.match(invalid.slug ?? "", /lowercase/i);
+  assert.match(invalid.category ?? "", /required/i);
+  assert.match(invalid.seasons ?? "", /no more than 20/i);
+  assert.match(invalid.varieties ?? "", /120/);
+  assert.match(invalid.originDistricts ?? "", /80/);
+  assert.match(invalid.image ?? "", /HTTP or HTTPS/i);
+  assert.match(invalid.description ?? "", /2000/);
+});
+
+test("role and payment status filters return matching records without mutating input", () => {
+  const users = [
+    buildUser({ _id: "u1", role: "user" }),
+    buildUser({ _id: "u2", role: "operator" }),
+    buildUser({ _id: "u3", role: "operator", isVerified: true }),
+    buildUser({ _id: "u4", role: "admin" }),
+  ];
+
+  assert.deepEqual(
+    filterAdminUsersByRole(users, "operator").map((user) => user._id),
+    ["u2", "u3"]
+  );
+  assert.deepEqual(
+    filterAdminUsersByRole(users, "all").map((user) => user._id),
+    ["u1", "u2", "u3", "u4"]
+  );
+  assert.deepEqual(filterAdminUsersByRole(users, "admin"), [users[3]]);
+
+  const payments = [
+    buildPayment({ _id: "p1", status: "VALID" }),
+    buildPayment({ _id: "p2", status: "FAILED" }),
+    buildPayment({ _id: "p3", status: "VALID" }),
+    buildPayment({ _id: "p4", status: "CANCELLED" }),
+  ];
+
+  assert.deepEqual(
+    filterAdminPaymentsByStatus(payments, "VALID").map((payment) => payment._id),
+    ["p1", "p3"]
+  );
+  assert.deepEqual(
+    filterAdminPaymentsByStatus(payments, "FAILED").map((payment) => payment._id),
+    ["p2"]
+  );
+  assert.equal(filterAdminPaymentsByStatus(payments, "all").length, 4);
+  assert.equal(users.length, 4);
+  assert.equal(payments.length, 4);
+});
+
+test("admin user and payment normalizers whitelist only required fields", () => {
+  const user = normalizeAdminUser({
+    _id: "user-2",
+    name: "Test Operator",
+    email: "operator@example.com",
+    image: null,
+    role: "operator",
+    isVerified: true,
+    createdAt: "2026-03-01T00:00:00.000Z",
+    phone: "01700000000",
+    district: "Dhaka",
+    passwordHash: "secret",
+  });
+
+  assert.deepEqual(user, {
+    _id: "user-2",
+    name: "Test Operator",
+    email: "operator@example.com",
+    image: null,
+    role: "operator",
+    isVerified: true,
+    createdAt: "2026-03-01T00:00:00.000Z",
+  });
+  assert.equal(JSON.stringify(user).includes("01700000000"), false);
+  assert.equal(JSON.stringify(user).includes("secret"), false);
+  assert.equal("district" in user, false);
+  assert.throws(() => normalizeAdminUser({ _id: "x", role: "owner" }));
+
+  const listing = normalizeAdminPaymentsListing({
+    payments: [
+      {
+        _id: "payment-1",
+        orderId: "order-secret",
+        batchId: "batch-secret",
+        tranId: "TRAN-123",
+        valId: "validator-secret",
+        buyerEmail: "buyer@example.com",
+        operatorEmail: "operator@example.com",
+        cropName: "Himsagar Mango",
+        amount: 1250,
+        currency: "BDT",
+        status: "VALID",
+        cardType: " VISA ",
+        createdAt: "2026-05-01T10:30:00.000Z",
+        gatewayPayload: "sensitive",
+      },
+    ],
+    totalValidRevenue: 1250,
+  });
+
+  assert.deepEqual(listing, {
+    payments: [
+      {
+        _id: "payment-1",
+        tranId: "TRAN-123",
+        buyerEmail: "buyer@example.com",
+        operatorEmail: "operator@example.com",
+        cropName: "Himsagar Mango",
+        amount: 1250,
+        currency: "BDT",
+        status: "VALID",
+        cardType: "VISA",
+        createdAt: "2026-05-01T10:30:00.000Z",
+      },
+    ],
+    totalValidRevenue: 1250,
+  });
+  assert.equal(JSON.stringify(listing).includes("validator-secret"), false);
+  assert.equal(JSON.stringify(listing).includes("order-secret"), false);
+  assert.equal(JSON.stringify(listing).includes("gatewayPayload"), false);
+  assert.throws(() =>
+    normalizeAdminPaymentsListing({ payments: "not-an-array" })
+  );
+});
+
+test("mapAdminActionError handles authorization, missing records, conflicts and server errors", () => {
+  const unauthorized = mapAdminActionError(
+    new ApiClientError("Authentication is required.", { status: 401 }),
+    "fallback"
+  );
+  assert.equal(unauthorized.status, 401);
+  assert.equal(unauthorized.requiresSignIn, true);
+  assert.match(unauthorized.message, /sign in again/i);
+
+  const forbidden = mapAdminActionError(
+    new ApiClientError("Admins cannot modify their own verification status.", {
+      status: 403,
+    }),
+    "fallback"
+  );
+  assert.equal(forbidden.status, 403);
+  assert.equal(forbidden.requiresSignIn, false);
+  assert.equal(
+    forbidden.message,
+    "Admins cannot modify their own verification status."
+  );
+
+  const notFound = mapAdminActionError(
+    new ApiClientError("User not found.", { status: 404 }),
+    "fallback"
+  );
+  assert.equal(notFound.status, 404);
+  assert.equal(notFound.message, "User not found.");
+
+  const conflict = mapAdminActionError(
+    new ApiClientError(
+      "Cannot delete a crop that is in use by existing batches.",
+      { status: 409 }
+    ),
+    "fallback"
+  );
+  assert.equal(conflict.status, 409);
+  assert.equal(
+    conflict.message,
+    "Cannot delete a crop that is in use by existing batches."
+  );
+
+  const validation = mapAdminActionError(
+    new ApiClientError("Crop validation failed.", { status: 400 }),
+    "fallback"
+  );
+  assert.equal(validation.message, "Crop validation failed.");
+
+  const server = mapAdminActionError(
+    new ApiClientError("stack trace exposed", { status: 500 }),
+    "fallback"
+  );
+  assert.equal(server.status, 500);
+  assert.equal(server.message.includes("stack trace"), false);
+
+  const network = mapAdminActionError(
+    new ApiClientError("Network request failed", { status: 0 }),
+    "fallback"
+  );
+  assert.equal(network.status, 0);
+  assert.match(network.message, /unable to reach the server/i);
+});
+
+test("admin authorization helpers restrict dashboard access to the admin role", () => {
+  assert.equal(isUserRole("admin"), true);
+  assert.equal(normalizeUserRole("admin"), "admin");
+  assert.equal(normalizeUserRole("operator"), "operator");
+  assert.equal(normalizeUserRole("unknown-role"), "user");
+  assert.equal(ROLE_DASHBOARD_PATHS.admin, "/dashboard/admin");
+});
+
+test("formatAdminDate formats known dates and falls back safely", () => {
+  assert.equal(formatAdminDate("2026-05-01T00:00:00.000Z"), "1 May 2026");
+  assert.equal(formatAdminDate(null), "Unavailable");
+  assert.equal(formatAdminDate("not-a-date"), "Unavailable");
+});
