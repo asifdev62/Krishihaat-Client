@@ -22,7 +22,7 @@ import { useDashboardResource } from "@/components/dashboard/use-dashboard-resou
 import { BatchActions } from "@/components/operator/batch-actions";
 import { BatchStatusBadge } from "@/components/operator/batch-status-badge";
 import { BatchThumbnail } from "@/components/operator/batch-thumbnail";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   formatCurrency,
   formatHarvestDate,
@@ -141,14 +141,38 @@ export function BatchOrdersView({ batchId }: { batchId: string }) {
       ) : null}
 
       {state.status === "error" ? (
-        <DashboardErrorPanel
-          error={state.error}
-          onRetry={retry}
-          signInRedirect={`/dashboard/operator/my-batches/${encodeURIComponent(
-            batchId
-          )}`}
-          secondaryAction={backToBatchesLink}
-        />
+        state.error.status === 404 ? (
+          <DashboardStatePanel
+            tone="error"
+            title="Batch not found"
+            description={
+              state.error.message ||
+              "This batch could not be found. It may have already been deleted."
+            }
+            action={
+              <>
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={retry}
+                  className={cn("h-10 px-5 text-sm", focusRing)}
+                >
+                  Try again
+                </Button>
+                {backToBatchesLink}
+              </>
+            }
+          />
+        ) : (
+          <DashboardErrorPanel
+            error={state.error}
+            onRetry={retry}
+            signInRedirect={`/dashboard/operator/my-batches/${encodeURIComponent(
+              batchId
+            )}`}
+            secondaryAction={backToBatchesLink}
+          />
+        )
       ) : null}
 
       {state.status === "success" ? (
@@ -295,7 +319,7 @@ function BatchOrdersContent({
           icon={<SummaryIcon name="kg" />}
         />
         <DashboardStatCard
-          label="Remaining Kg"
+          label="Kg Left"
           value={formatKg(summary.remainingKg)}
           description="Quantity still available from the listed batch total."
           icon={<SummaryIcon name="remaining" />}

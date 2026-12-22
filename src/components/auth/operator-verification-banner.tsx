@@ -35,7 +35,8 @@ export function OperatorVerificationBanner() {
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           Your account is waiting for admin verification. You can create
-          batches after you are verified.
+          batches after you are verified. Batch creation and management are
+          unavailable until an admin verifies your account.
         </p>
       </div>
     </div>

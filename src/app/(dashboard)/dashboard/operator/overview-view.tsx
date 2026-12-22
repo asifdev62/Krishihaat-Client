@@ -9,8 +9,10 @@ import {
 import {
   DashboardErrorPanel,
   DashboardPageHeader,
+  DashboardStatePanel,
 } from "@/components/dashboard/dashboard-ui";
 import { useDashboardResource } from "@/components/dashboard/use-dashboard-resource";
+import { useAuth } from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
 import {
   formatCurrency,
@@ -95,6 +97,31 @@ function OverviewIcon({ name }: { name: OverviewIconName }) {
 }
 
 export function OperatorOverviewView() {
+  const { user } = useAuth();
+
+  if (!user || user.role !== "operator") {
+    return null;
+  }
+
+  if (!user.isVerified) {
+    return (
+      <div className="mx-auto w-full max-w-6xl space-y-6">
+        <DashboardPageHeader
+          title="Operator Overview"
+          description="Track your harvest batches, pre-order sales and revenue once your operator account has been verified by an admin."
+        />
+        <DashboardStatePanel
+          title="Verification pending"
+          description="Your account is waiting for admin verification. Batch creation and batch management are unavailable until an admin verifies your account. Once verified, your live batch totals, open harvests, kilograms sold and revenue will appear here."
+        />
+      </div>
+    );
+  }
+
+  return <VerifiedOperatorOverview />;
+}
+
+function VerifiedOperatorOverview() {
   const { state, retry } = useDashboardResource(
     getOperatorStats,
     "operator statistics"

@@ -9,6 +9,7 @@ import {
   formatOperatorDate,
   getAllowedBatchStatusTransitions,
   getBatchTransitionActions,
+  getOperatorBatchSoldKg,
   mapOperatorBatchActionError,
   normalizeOperatorBatchOrdersResult,
   normalizeOperatorStats,
@@ -64,6 +65,13 @@ test("normalizes operator overview stats and rejects malformed payloads", () => 
     () => normalizeOperatorStats(null),
     /unexpected response/i
   );
+
+  assert.deepEqual(normalizeOperatorStats({}), {
+    totalBatches: 0,
+    openBatches: 0,
+    totalKgSold: 0,
+    totalRevenue: 0,
+  });
 });
 
 test("exposes only status-appropriate batch transitions and edit/delete rules", () => {
@@ -296,4 +304,19 @@ test("prepares edit form values and enforces edit validation rules", () => {
 test("formats operator dates safely", () => {
   assert.equal(formatOperatorDate("2026-05-01T10:30:00.000Z"), "1 May 2026");
   assert.equal(formatOperatorDate("not-a-date"), "—");
+});
+
+test("calculates sold quantity without allowing negative values", () => {
+  assert.equal(
+    getOperatorBatchSoldKg({ totalKg: 100, availableKg: 70 }),
+    30
+  );
+  assert.equal(
+    getOperatorBatchSoldKg({ totalKg: 100, availableKg: 100 }),
+    0
+  );
+  assert.equal(
+    getOperatorBatchSoldKg({ totalKg: 100, availableKg: 120 }),
+    0
+  );
 });

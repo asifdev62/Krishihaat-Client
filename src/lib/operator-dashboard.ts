@@ -1,5 +1,5 @@
 import { ApiClientError } from "@/lib/api-client";
-import type { BatchStatus } from "@/lib/batches";
+import type { Batch, BatchStatus } from "@/lib/batches";
 import {
   isOrderStatus,
   isPaymentStatus,
@@ -87,7 +87,7 @@ const BATCH_TRANSITION_ACTIONS: Record<BatchStatus, BatchTransitionAction[]> = {
       buttonLabel: "Cancel Batch",
       confirmTitle: "Cancel this batch?",
       confirmDescription: (batchTitle) =>
-        `The batch "${batchTitle}" will be cancelled. Confirmed orders will become cancelled and their payment status will be marked refund pending. This action cannot be undone.`,
+        `The batch "${batchTitle}" will be cancelled. Confirmed paid orders will become cancelled and their payment status will be marked Refund Pending. This action cannot be undone.`,
       confirmLabel: "Cancel Batch",
       successMessage: (batchTitle) =>
         `"${batchTitle}" was cancelled and confirmed orders are marked refund pending.`,
@@ -181,6 +181,12 @@ export function canEditBatch(status: BatchStatus): boolean {
 
 export function canDeleteBatch(status: BatchStatus): boolean {
   return status === "open";
+}
+
+export function getOperatorBatchSoldKg(
+  batch: Pick<Batch, "totalKg" | "availableKg">
+): number {
+  return Math.max(0, batch.totalKg - batch.availableKg);
 }
 
 export function formatOperatorDate(value: string): string {

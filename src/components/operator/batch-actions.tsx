@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -52,6 +52,7 @@ export function BatchActions({
   const [editBatch, setEditBatch] = useState<Batch | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const pendingRef = useRef(false);
 
   const transitions = getBatchTransitionActions(batch.status);
   const editable = canEditBatch(batch.status);
@@ -79,10 +80,11 @@ export function BatchActions({
   async function handleConfirm() {
     const target = confirmTarget;
 
-    if (!target) {
+    if (!target || pendingRef.current) {
       return;
     }
 
+    pendingRef.current = true;
     setActionError(null);
     setIsPending(true);
 
@@ -119,6 +121,7 @@ export function BatchActions({
       setActionError(mapped.message);
       toast.error(mapped.message);
     } finally {
+      pendingRef.current = false;
       setIsPending(false);
     }
   }
@@ -206,6 +209,7 @@ export function BatchActions({
         batch={editBatch}
         onClose={() => setEditBatch(null)}
         onUpdated={() => {
+          setEditBatch(null);
           onChanged();
         }}
       />
