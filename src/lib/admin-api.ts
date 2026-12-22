@@ -10,6 +10,7 @@ import {
   type AdminUser,
 } from "@/lib/admin-dashboard";
 import type { BatchStatus } from "@/lib/batches";
+import type { PaymentRecordStatus } from "@/lib/payments";
 
 type ApiEnvelope<T> = {
   success?: boolean;
@@ -69,10 +70,15 @@ export async function verifyOperator(
   );
 }
 
-export async function getAdminPayments(): Promise<AdminPaymentsListing> {
+export async function getAdminPayments(
+  status?: PaymentRecordStatus
+): Promise<AdminPaymentsListing> {
   const response = await apiClient.get<ApiEnvelope<unknown>>(
     "/api/admin/payments",
-    { auth: true }
+    {
+      auth: true,
+      query: status ? { status } : undefined,
+    }
   );
 
   return normalizeAdminPaymentsListing(

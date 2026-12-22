@@ -393,11 +393,12 @@ test("verifyOperator sends PATCH verification state with Bearer auth", async () 
   assert.deepEqual(capturedRequests[1].body, { isVerified: false });
 });
 
-test("getAdminPayments authenticates, normalizes payment rows and returns total valid revenue", async () => {
+test("getAdminPayments authenticates, supports status filtering and returns total valid revenue", async () => {
   installApiMock((request) => {
     assert.equal(request.method, "GET");
     assert.equal(request.url, "http://api.test/api/admin/payments");
     assert.equal(request.authorization, "Bearer test-jwt");
+    assert.equal(request.body, undefined);
 
     return jsonResponse({
       success: true,
@@ -452,6 +453,49 @@ test("getAdminPayments authenticates, normalizes payment rows and returns total 
   assert.equal(JSON.stringify(listing).includes("gatewayPayload"), false);
   assert.equal(JSON.stringify(listing).includes("order-secret"), false);
   assert.equal(capturedRequests.length, 1);
+
+  installApiMock((request) => {
+    assert.equal(request.method, "GET");
+    assert.equal(
+      request.url,
+      "http://api.test/api/admin/payments?status=FAILED"
+    );
+    assert.equal(request.authorization, "Bearer test-jwt");
+
+    return jsonResponse({
+      success: true,
+      message: "Payments retrieved successfully.",
+      data: {
+        payments: [
+          {
+            _id: "payment-2",
+            orderId: "order-2",
+            batchId: "batch-2",
+            tranId: "TRAN-456",
+            buyerEmail: "buyer2@example.com",
+            operatorEmail: "operator@example.com",
+            cropName: "Aromatic Rice",
+            amount: 900,
+            currency: "BDT",
+            status: "FAILED",
+            createdAt: "2026-05-02T11:00:00.000Z",
+          },
+        ],
+        totalValidRevenue: 1250,
+      },
+    });
+  });
+
+  const failedOnly = await getAdminPayments("FAILED");
+
+  assert.equal(failedOnly.totalValidRevenue, 1250);
+  assert.equal(failedOnly.payments.length, 1);
+  assert.equal(failedOnly.payments[0].status, "FAILED");
+  assert.equal(capturedRequests.length, 1);
+  assert.equal(
+    capturedRequests[0].url,
+    "http://api.test/api/admin/payments?status=FAILED"
+  );
 });
 
 test("getAdminStats authenticates and normalizes overview metrics and chart data", async () => {

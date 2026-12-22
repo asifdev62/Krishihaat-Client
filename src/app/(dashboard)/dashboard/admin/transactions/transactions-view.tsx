@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { PaymentRecordStatusBadge } from "@/components/dashboard/buyer-status-badges";
 import { DashboardStatCard } from "@/components/dashboard/dashboard-stats";
@@ -14,7 +14,6 @@ import { useDashboardResource } from "@/components/dashboard/use-dashboard-resou
 import { Button } from "@/components/ui/button";
 import { getAdminPayments } from "@/lib/admin-api";
 import {
-  filterAdminPaymentsByStatus,
   type AdminPayment,
   type AdminPaymentStatusFilter,
   type AdminPaymentsListing,
@@ -56,10 +55,6 @@ function RevenueIcon() {
 }
 
 export function AdminTransactionsView() {
-  const { state, retry } = useDashboardResource(
-    getAdminPayments,
-    "transactions"
-  );
   const [statusFilter, setStatusFilter] =
     useState<AdminPaymentStatusFilter>("all");
 
@@ -70,43 +65,99 @@ export function AdminTransactionsView() {
         description="Review payment records across KrishiHaat and track total revenue collected from valid transactions."
       />
 
-      {state.status === "loading" ? (
-        <DashboardListSkeleton label="Loading transactions..." rows={4} />
-      ) : null}
+      <section aria-label="Transaction filters">
+        <div
+          role="group"
+          aria-label="Filter transactions by payment status"
+          className="flex flex-wrap gap-2"
+        >
+          {STATUS_FILTERS.map((filter) => {
+            const isActive = filter.value === statusFilter;
 
-      {state.status === "error" ? (
-        <DashboardErrorPanel
-          error={state.error}
-          onRetry={retry}
-          signInRedirect="/dashboard/admin/transactions"
-        />
-      ) : null}
+            return (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setStatusFilter(filter.value)}
+                className={cn(
+                  "inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors",
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+                  focusRing
+                )}
+              >
+                {filter.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      {state.status === "success" ? (
-        <TransactionsContent
-          listing={state.data}
-          activeFilter={statusFilter}
-          onFilterChange={setStatusFilter}
-        />
-      ) : null}
+      <AdminTransactionsResource
+        key={statusFilter}
+        statusFilter={statusFilter}
+        onShowAll={() => setStatusFilter("all")}
+      />
     </div>
+  );
+}
+
+function AdminTransactionsResource({
+  statusFilter,
+  onShowAll,
+}: {
+  statusFilter: AdminPaymentStatusFilter;
+  onShowAll: () => void;
+}) {
+  const loadPayments = useCallback(
+    () =>
+      getAdminPayments(statusFilter === "all" ? undefined : statusFilter),
+    [statusFilter]
+  );
+  const { state, retry } = useDashboardResource(loadPayments, "transactions");
+
+  if (state.status === "loading") {
+    return (
+      <DashboardListSkeleton label="Loading transactions..." rows={4} />
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <DashboardErrorPanel
+        error={state.error}
+        onRetry={retry}
+        signInRedirect="/dashboard/admin/transactions"
+      />
+    );
+  }
+
+  return (
+    <TransactionsContent
+      listing={state.data}
+      activeFilter={statusFilter}
+      onShowAll={onShowAll}
+    />
   );
 }
 
 function TransactionsContent({
   listing,
   activeFilter,
-  onFilterChange,
+  onShowAll,
 }: {
   listing: AdminPaymentsListing;
   activeFilter: AdminPaymentStatusFilter;
-  onFilterChange: (filter: AdminPaymentStatusFilter) => void;
+  onShowAll: () => void;
 }) {
   const { payments, totalValidRevenue } = listing;
-  const filteredPayments = filterAdminPaymentsByStatus(payments, activeFilter);
   const activeFilterLabel =
     STATUS_FILTERS.find((filter) => filter.value === activeFilter)?.label ??
     "selected";
+
+  const transactionCountLabel = `${activeFilter === "all" ? "" : `${activeFilterLabel.toLowerCase()} `}${payments.length === 1 ? "transaction" : "transactions"}`;
 
   return (
     <>
@@ -120,184 +171,137 @@ function TransactionsContent({
       </section>
 
       {payments.length === 0 ? (
-        <DashboardStatePanel
-          title="No transactions yet"
-          description="Payment records will appear here as buyers complete or attempt checkout."
-        />
+        activeFilter === "all" ? (
+          <DashboardStatePanel
+            title="No transactions yet"
+            description="Payment records will appear here as buyers complete or attempt checkout."
+          />
+        ) : (
+          <DashboardStatePanel
+            title={`No ${activeFilterLabel.toLowerCase()} transactions`}
+            description={`There are no ${activeFilterLabel.toLowerCase()} payment records right now.`}
+            action={
+              <Button
+                type="button"
+                size="lg"
+                onClick={onShowAll}
+                className={cn("h-10 px-5 text-sm", focusRing)}
+              >
+                Show all transactions
+              </Button>
+            }
+          />
+        )
       ) : (
         <>
-          <section aria-label="Transaction filters" className="space-y-3">
-            <div
-              role="group"
-              aria-label="Filter transactions by payment status"
-              className="flex flex-wrap gap-2"
-            >
-              {STATUS_FILTERS.map((filter) => {
-                const count = filterAdminPaymentsByStatus(
-                  payments,
-                  filter.value
-                ).length;
-                const isActive = filter.value === activeFilter;
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-sm text-muted-foreground"
+          >
+            Showing {payments.length} {transactionCountLabel}
+          </p>
 
-                return (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => onFilterChange(filter.value)}
-                    className={cn(
-                      "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors",
-                      isActive
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                      focusRing
-                    )}
-                  >
-                    <span>{filter.label}</span>
-                    <span
-                      className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold",
-                        isActive
-                          ? "bg-primary-foreground/15 text-primary-foreground"
-                          : "bg-muted text-muted-foreground"
-                      )}
+          <section
+            aria-label="Transactions table"
+            className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[78rem] border-collapse text-left text-sm">
+                <caption className="sr-only">
+                  Payment transactions with buyer, operator, crop, amount,
+                  payment method, status and date
+                </caption>
+                <thead className="bg-muted/50 text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                  <tr>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Transaction ID
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Buyer
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Operator
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Crop
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Amount
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Payment method
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Status
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Date
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr
+                      key={payment._id}
+                      className="border-t border-border/80 align-middle transition-colors hover:bg-muted/20"
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+                      <td className="max-w-[14rem] px-5 py-4">
+                        <span className="font-mono text-xs break-all text-foreground">
+                          {payment.tranId || "Not available"}
+                        </span>
+                      </td>
+                      <td className="max-w-[14rem] px-5 py-4">
+                        <span
+                          className="text-sm break-all text-foreground"
+                          title={payment.buyerEmail || undefined}
+                        >
+                          {payment.buyerEmail || "Unavailable"}
+                        </span>
+                      </td>
+                      <td className="max-w-[14rem] px-5 py-4">
+                        <span
+                          className="text-sm break-all text-foreground"
+                          title={payment.operatorEmail || undefined}
+                        >
+                          {payment.operatorEmail || "Unavailable"}
+                        </span>
+                      </td>
+                      <td className="max-w-[12rem] px-5 py-4">
+                        <span className="text-sm text-foreground">
+                          {payment.cropName || "Unavailable"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="font-semibold text-foreground">
+                          {formatCurrency(payment.amount)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-sm text-muted-foreground">
+                        {payment.cardType || "Not recorded"}
+                      </td>
+                      <td className="px-5 py-4">
+                        <PaymentRecordStatusBadge
+                          status={payment.status}
+                        />
+                      </td>
+                      <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
+                        {formatPaymentDate(payment.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
-            >
-              Showing {filteredPayments.length} of {payments.length}{" "}
-              {payments.length === 1 ? "transaction" : "transactions"}
-            </p>
           </section>
 
-          {filteredPayments.length === 0 ? (
-            <DashboardStatePanel
-              title={`No ${activeFilterLabel.toLowerCase()} transactions`}
-              description={`There are no ${activeFilterLabel.toLowerCase()} payment records right now.`}
-              action={
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={() => onFilterChange("all")}
-                  className={cn("h-10 px-5 text-sm", focusRing)}
-                >
-                  Show all transactions
-                </Button>
-              }
-            />
-          ) : (
-            <>
-              <section
-                aria-label="Transactions table"
-                className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
-              >
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[78rem] border-collapse text-left text-sm">
-                    <caption className="sr-only">
-                      All payment transactions with buyer, operator, crop,
-                      amount, payment method, status and date
-                    </caption>
-                    <thead className="bg-muted/50 text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                      <tr>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Transaction ID
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Buyer
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Operator
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Crop
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Amount
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Payment method
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Status
-                        </th>
-                        <th scope="col" className="px-5 py-3.5 font-semibold">
-                          Date
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredPayments.map((payment) => (
-                        <tr
-                          key={payment._id}
-                          className="border-t border-border/80 align-middle transition-colors hover:bg-muted/20"
-                        >
-                          <td className="max-w-[14rem] px-5 py-4">
-                            <span className="font-mono text-xs break-all text-foreground">
-                              {payment.tranId || "Not available"}
-                            </span>
-                          </td>
-                          <td className="max-w-[14rem] px-5 py-4">
-                            <span
-                              className="text-sm break-all text-foreground"
-                              title={payment.buyerEmail || undefined}
-                            >
-                              {payment.buyerEmail || "Unavailable"}
-                            </span>
-                          </td>
-                          <td className="max-w-[14rem] px-5 py-4">
-                            <span
-                              className="text-sm break-all text-foreground"
-                              title={payment.operatorEmail || undefined}
-                            >
-                              {payment.operatorEmail || "Unavailable"}
-                            </span>
-                          </td>
-                          <td className="max-w-[12rem] px-5 py-4">
-                            <span className="text-sm text-foreground">
-                              {payment.cropName || "Unavailable"}
-                            </span>
-                          </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <span className="font-semibold text-foreground">
-                              {formatCurrency(payment.amount)}
-                            </span>
-                          </td>
-                          <td className="px-5 py-4 text-sm text-muted-foreground">
-                            {payment.cardType || "Not recorded"}
-                          </td>
-                          <td className="px-5 py-4">
-                            <PaymentRecordStatusBadge
-                              status={payment.status}
-                            />
-                          </td>
-                          <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
-                            {formatPaymentDate(payment.createdAt)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section aria-label="Transactions list" className="lg:hidden">
-                <ul className="space-y-4">
-                  {filteredPayments.map((payment) => (
-                    <TransactionCard key={payment._id} payment={payment} />
-                  ))}
-                </ul>
-              </section>
-            </>
-          )}
+          <section aria-label="Transactions list" className="lg:hidden">
+            <ul className="space-y-4">
+              {payments.map((payment) => (
+                <TransactionCard key={payment._id} payment={payment} />
+              ))}
+            </ul>
+          </section>
         </>
       )}
     </>
