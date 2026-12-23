@@ -13,6 +13,12 @@ export const metadata: Metadata = {
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+const trustHighlights = [
+  "Verified farmer groups",
+  "Secure SSLCommerz checkout",
+  "Traceable harvest details",
+] as const;
+
 const purposePoints = [
   {
     title: "Shorter supply chain",
@@ -121,14 +127,73 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
-function BenefitList({ items }: { items: readonly string[] }) {
+function BasketIcon({ className }: { className?: string }) {
   return (
-    <ul className="mt-5 space-y-3">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M5 9h14l-1.2 10.5a1.5 1.5 0 0 1-1.5 1.5H7.7a1.5 1.5 0 0 1-1.5-1.5L5 9Z" />
+      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
+      <path d="M9.5 13.5h5" />
+    </svg>
+  );
+}
+
+function SproutIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M12 21v-9" />
+      <path d="M12 14c-3.8 0-6.5-2.4-6.5-6.5C9.3 7.5 12 9.9 12 14Z" />
+      <path d="M12 11.5c0-3.6 2.5-6 6.5-6 0 3.6-2.5 6-6.5 6Z" />
+    </svg>
+  );
+}
+
+function BenefitList({
+  items,
+  tone = "light",
+}: {
+  items: readonly string[];
+  tone?: "light" | "dark";
+}) {
+  return (
+    <ul className="mt-6 space-y-3.5">
       {items.map((item) => (
-        <li key={item} className="flex gap-3 text-sm leading-6 text-muted-foreground">
+        <li
+          key={item}
+          className={cn(
+            "flex gap-3 text-sm leading-6",
+            tone === "dark"
+              ? "text-primary-foreground/80"
+              : "text-muted-foreground"
+          )}
+        >
           <span
             aria-hidden="true"
-            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+            className={cn(
+              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+              tone === "dark"
+                ? "bg-brand-gold/15 text-brand-gold ring-1 ring-brand-gold/20"
+                : "bg-secondary text-primary"
+            )}
           >
             <CheckIcon className="size-3" />
           </span>
@@ -141,11 +206,15 @@ function BenefitList({ items }: { items: readonly string[] }) {
 
 export default function AboutPage() {
   return (
-    <main>
-      <section className="border-b border-border bg-background">
-        <div className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-24">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+    <main className="overflow-hidden">
+      <section
+        aria-labelledby="about-hero-heading"
+        className="surface-hero relative overflow-hidden border-b border-border"
+      >
+        <div className="mx-auto grid w-full max-w-(--container-page) gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24"
+        >
+          <div className="relative z-10">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase shadow-xs sm:text-xs">
               <LeafIcon className="size-4 shrink-0" />
               About KrishiHaat
               <span
@@ -154,11 +223,17 @@ export default function AboutPage() {
               />
             </p>
 
-            <h1 className="mt-5 font-heading text-4xl leading-[1.08] font-semibold tracking-tight text-foreground sm:text-5xl">
-              Connecting city buyers with the farmers who grow their food
+            <h1
+              id="about-hero-heading"
+              className="mt-6 max-w-xl font-heading text-4xl leading-[1.06] font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem]"
+            >
+              Connecting city buyers with the{" "}
+              <span className="text-primary">
+                farmers who grow their food
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+            <p className="mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
               KrishiHaat is a farm-to-home harvest pre-order platform where
               verified farmer groups sell upcoming harvests directly to buyers.
               Reserve in kilograms before the harvest is picked, pay securely
@@ -181,20 +256,40 @@ export default function AboutPage() {
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   focusRing,
-                  "h-11 w-full px-5 text-base sm:w-auto"
+                  "h-11 w-full border-border/80 bg-card/80 px-5 text-base backdrop-blur-sm sm:w-auto"
                 )}
               >
                 Sell Your Harvest
               </Link>
             </div>
+
+            <ul
+              aria-label="KrishiHaat trust highlights"
+              className="mt-8 flex flex-wrap gap-2.5"
+            >
+              {trustHighlights.map((highlight) => (
+                <li
+                  key={highlight}
+                  className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                  >
+                    <CheckIcon className="size-2.5" />
+                  </span>
+                  {highlight}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="relative">
+          <div className="relative mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
             <div
               aria-hidden="true"
-              className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
+              className="absolute -inset-3 hidden rotate-2 rounded-[2.5rem] bg-gradient-to-br from-secondary via-secondary/75 to-accent lg:block"
             />
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
+            <div className="group relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-xl shadow-primary/10">
               <Image
                 src="/images/farming.jpg"
                 alt="A red tractor working through a lush vegetable field during harvest under a clear sky"
@@ -203,8 +298,29 @@ export default function AboutPage() {
                 preload
                 fetchPriority="high"
                 sizes="(min-width: 1024px) 46vw, (min-width: 640px) 90vw, 100vw"
-                className="h-full w-full object-cover"
+                className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
               />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/25 via-transparent to-transparent"
+              />
+            </div>
+
+            <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-card/95 p-4 shadow-xl shadow-primary/10 backdrop-blur-md sm:absolute sm:bottom-5 sm:left-5 sm:mt-0 sm:w-64">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10"
+              >
+                <LeafIcon className="size-5" />
+              </span>
+              <div>
+                <p className="text-[0.62rem] leading-none font-semibold tracking-[0.14em] text-primary uppercase">
+                  Direct from the source
+                </p>
+                <p className="mt-2 text-sm leading-5 font-semibold text-foreground">
+                  Reserve before harvest
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -214,20 +330,62 @@ export default function AboutPage() {
         aria-labelledby="what-is-krishihaat-heading"
         className="border-b border-border bg-background"
       >
-        <div className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-24">
-          <div>
-            <p className="inline-flex items-center rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+        <div className="mx-auto grid w-full max-w-(--container-page) gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16 lg:px-8 lg:py-24">
+          <div className="relative order-2 lg:order-1">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 hidden -translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
+            />
+            <div className="group relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-xl shadow-primary/10">
+              <Image
+                src="/images/about.jpg"
+                alt="Rows of fresh vegetables and fruit trees at a thriving farm"
+                width={736}
+                height={1298}
+                sizes="(min-width: 1024px) 44vw, 100vw"
+                className="h-72 w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02] sm:h-96 lg:h-[30rem]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/30 via-transparent to-transparent"
+              />
+            </div>
+
+            <div className="relative mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-card/95 p-4 shadow-xl shadow-primary/10 backdrop-blur-md sm:absolute sm:right-4 sm:bottom-4 sm:mt-0 sm:w-64">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold/15 text-brand-gold-foreground ring-1 ring-brand-gold/20"
+              >
+                <SproutIcon className="size-5" />
+              </span>
+              <div>
+                <p className="text-[0.62rem] leading-none font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  Farm to home
+                </p>
+                <p className="mt-2 text-sm leading-5 font-semibold text-foreground">
+                  A shorter, clearer journey
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="order-1 lg:order-2">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand-gold"
+              />
               What is KrishiHaat?
             </p>
 
             <h2
               id="what-is-krishihaat-heading"
-              className="mt-4 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
+              className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
             >
               A simpler path from the harvest to your home
             </h2>
 
-            <div className="mt-4 space-y-4 text-base leading-7 text-muted-foreground">
+            <div className="mt-5 space-y-4 text-base leading-7 text-muted-foreground">
               <p>
                 In Bangladesh, fresh produce often passes through several
                 middlemen before it reaches a city buyer. Farmers receive a
@@ -241,22 +399,26 @@ export default function AboutPage() {
                 the farm, district and harvest date before paying.
               </p>
             </div>
-          </div>
 
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
-            />
-            <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
-              <Image
-                src="/images/about.jpg"
-                alt="Rows of fresh vegetables and fruit trees at a thriving farm"
-                width={736}
-                height={1298}
-                sizes="(min-width: 1024px) 46vw, 100vw"
-                className="h-64 w-full object-cover sm:h-80 lg:h-96"
-              />
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4 shadow-xs">
+                <p className="text-sm font-semibold text-foreground">
+                  Farmers plan with confidence
+                </p>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  Confirmed pre-orders help farmer groups plan picking, packing
+                  and delivery around real demand.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-border/80 bg-card/80 p-4 shadow-xs">
+                <p className="text-sm font-semibold text-foreground">
+                  Buyers order with clarity
+                </p>
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  Every batch shows the crop, farm, district and harvest date
+                  before a buyer reserves.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -268,12 +430,17 @@ export default function AboutPage() {
       >
         <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="inline-flex items-center rounded-full border border-border bg-background px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+              <LeafIcon className="size-4 shrink-0" />
               Our purpose
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand-gold"
+              />
             </p>
             <h2
               id="purpose-heading"
-              className="mt-4 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
+              className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
             >
               Connecting buyers directly with farmers
             </h2>
@@ -284,21 +451,31 @@ export default function AboutPage() {
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
-            {purposePoints.map((point) => (
+            {purposePoints.map((point, index) => (
               <article
                 key={point.title}
-                className="flex h-full flex-col rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+                className="card-surface group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-md"
               >
+                <div
+                  aria-hidden="true"
+                  className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-50 transition-opacity duration-300 group-hover:opacity-100"
+                />
                 <span
                   aria-hidden="true"
-                  className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"
+                  className="absolute top-5 right-5 font-heading text-4xl leading-none font-semibold text-primary/10"
                 >
-                  <LeafIcon className="size-5" />
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3 className="mt-4 font-heading text-xl leading-snug font-semibold tracking-tight text-foreground">
+                <span
+                  aria-hidden="true"
+                  className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary shadow-xs transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground"
+                >
+                  <LeafIcon className="size-6" />
+                </span>
+                <h3 className="mt-5 font-heading text-xl leading-snug font-semibold tracking-tight text-foreground">
                   {point.title}
                 </h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
                   {point.description}
                 </p>
               </article>
@@ -313,12 +490,16 @@ export default function AboutPage() {
       >
         <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand-gold"
+              />
               How it works
             </p>
             <h2
               id="platform-steps-heading"
-              className="mt-4 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
+              className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
             >
               How the KrishiHaat platform works
             </h2>
@@ -331,13 +512,22 @@ export default function AboutPage() {
           <ol className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
             {platformSteps.map((step) => (
               <li key={step.number} className="h-full">
-                <div className="flex h-full flex-col rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
-                  <span
+                <div className="card-surface group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-md">
+                  <div
                     aria-hidden="true"
-                    className="flex size-10 items-center justify-center rounded-xl bg-secondary font-heading text-base font-semibold text-primary"
-                  >
-                    {step.number}
-                  </span>
+                    className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-40 transition-opacity duration-300 group-hover:opacity-100"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-base font-semibold text-primary-foreground shadow-xs transition-colors duration-300 group-hover:bg-brand-gold group-hover:text-brand-gold-foreground"
+                    >
+                      {step.number}
+                    </span>
+                    <span className="text-[0.6rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                      Step {step.number}
+                    </span>
+                  </div>
                   <h3 className="mt-4 font-heading text-lg leading-snug font-semibold tracking-tight text-foreground">
                     {step.title}
                   </h3>
@@ -353,44 +543,77 @@ export default function AboutPage() {
 
       <section
         aria-labelledby="benefits-heading"
-        className="border-b border-border bg-muted/40"
+        className="surface-about-benefits border-b border-white/10 text-primary-foreground"
       >
         <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="inline-flex items-center rounded-full border border-border bg-background px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-brand-gold uppercase backdrop-blur-sm sm:text-xs">
+              <LeafIcon className="size-4 shrink-0" />
               Shared value
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand-gold"
+              />
             </p>
             <h2
               id="benefits-heading"
-              className="mt-4 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
+              className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary-foreground sm:text-4xl"
             >
               Benefits for buyers and farmers
             </h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">
-              A direct pre-order model works best when both sides of the
-              harvest benefit.
+            <p className="mt-3 text-base leading-7 text-primary-foreground/70">
+              A direct pre-order model works best when both sides of the harvest
+              benefit.
             </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
-            <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-7">
-              <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                For buyers
-              </p>
-              <h3 className="mt-2 font-heading text-2xl leading-snug font-semibold tracking-tight text-primary">
-                Fresh food with a clear origin
-              </h3>
-              <BenefitList items={buyerBenefits} />
+            <article className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.06] p-6 shadow-xl shadow-black/10 backdrop-blur-sm sm:p-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-brand-gold/10 blur-3xl"
+              />
+              <div className="relative">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brand-gold/25 bg-brand-gold/10 text-brand-gold"
+                  >
+                    <BasketIcon className="size-5" />
+                  </span>
+                  <p className="text-[0.65rem] font-semibold tracking-[0.18em] text-brand-gold uppercase">
+                    For buyers
+                  </p>
+                </div>
+                <h3 className="mt-4 font-heading text-2xl leading-snug font-semibold tracking-tight text-primary-foreground">
+                  Fresh food with a clear origin
+                </h3>
+                <BenefitList items={buyerBenefits} tone="dark" />
+              </div>
             </article>
 
-            <article className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm sm:p-7">
-              <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                For farmers
-              </p>
-              <h3 className="mt-2 font-heading text-2xl leading-snug font-semibold tracking-tight text-primary">
-                Sell before the harvest is picked
-              </h3>
-              <BenefitList items={farmerBenefits} />
+            <article className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.06] p-6 shadow-xl shadow-black/10 backdrop-blur-sm sm:p-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-secondary/10 blur-3xl"
+              />
+              <div className="relative">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brand-gold/25 bg-brand-gold/10 text-brand-gold"
+                  >
+                    <SproutIcon className="size-5" />
+                  </span>
+                  <p className="text-[0.65rem] font-semibold tracking-[0.18em] text-brand-gold uppercase">
+                    For farmers
+                  </p>
+                </div>
+                <h3 className="mt-4 font-heading text-2xl leading-snug font-semibold tracking-tight text-primary-foreground">
+                  Sell before the harvest is picked
+                </h3>
+                <BenefitList items={farmerBenefits} tone="dark" />
+              </div>
             </article>
           </div>
         </div>
@@ -398,41 +621,56 @@ export default function AboutPage() {
 
       <section aria-labelledby="about-cta-heading" className="bg-background">
         <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <div className="flex flex-col items-start gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <h2
-                id="about-cta-heading"
-                className="font-heading text-2xl leading-tight font-semibold tracking-tight text-primary sm:text-3xl"
-              >
-                Ready to reserve this season&apos;s harvest?
-              </h2>
-              <p className="mt-2 text-base leading-7 text-muted-foreground">
-                Browse open harvest batches from verified farmer groups, or
-                register your farm group to start selling upcoming harvests.
-              </p>
-            </div>
+          <div className="about-cta-surface relative overflow-hidden rounded-[2rem] border border-primary/15 p-7 shadow-xl shadow-primary/10 sm:p-10 lg:p-12">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-16 -right-16 size-52 rounded-full border-[18px] border-primary/5"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-20 -left-12 size-56 rounded-full bg-brand-gold/10 blur-3xl"
+            />
 
-            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto lg:shrink-0">
-              <Link
-                href="/batches"
-                className={cn(
-                  buttonVariants({ variant: "default", size: "lg" }),
-                  focusRing,
-                  "h-11 px-5 text-base"
-                )}
-              >
-                Browse Harvests
-              </Link>
-              <Link
-                href="/register"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  focusRing,
-                  "h-11 px-5 text-base"
-                )}
-              >
-                Create an Account
-              </Link>
+            <div className="relative grid gap-8 lg:grid-cols-[1.15fr_auto] lg:items-center">
+              <div className="max-w-2xl">
+                <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-card/80 px-3.5 py-1.5 text-[0.65rem] font-semibold tracking-[0.16em] text-primary uppercase backdrop-blur-sm">
+                  <LeafIcon className="size-4 shrink-0" />
+                  Start with KrishiHaat
+                </p>
+                <h2
+                  id="about-cta-heading"
+                  className="mt-4 font-heading text-2xl leading-tight font-semibold tracking-tight text-primary sm:text-3xl"
+                >
+                  Ready to reserve this season&apos;s harvest?
+                </h2>
+                <p className="mt-2.5 text-base leading-7 text-muted-foreground">
+                  Browse open harvest batches from verified farmer groups, or
+                  register your farm group to start selling upcoming harvests.
+                </p>
+              </div>
+
+              <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto lg:shrink-0 lg:flex-col xl:flex-row">
+                <Link
+                  href="/batches"
+                  className={cn(
+                    buttonVariants({ variant: "default", size: "lg" }),
+                    focusRing,
+                    "h-11 px-5 text-base"
+                  )}
+                >
+                  Browse Harvests
+                </Link>
+                <Link
+                  href="/register"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    focusRing,
+                    "h-11 border-border/80 bg-card/80 px-5 text-base backdrop-blur-sm"
+                  )}
+                >
+                  Create an Account
+                </Link>
+              </div>
             </div>
           </div>
         </div>

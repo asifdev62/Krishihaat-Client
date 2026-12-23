@@ -215,6 +215,38 @@
       linear-gradient(180deg, #173d2a 0%, #143524 55%, #102b1d 100%);
   }
 
+  .surface-about-benefits {
+    background-color: #143524;
+    background-image:
+      radial-gradient(
+        32rem 22rem at 8% 0%,
+        rgba(228, 236, 227, 0.12),
+        transparent 70%
+      ),
+      radial-gradient(
+        28rem 20rem at 96% 100%,
+        rgba(199, 154, 59, 0.18),
+        transparent 72%
+      ),
+      linear-gradient(135deg, #173d2a 0%, #143524 55%, #102b1d 100%);
+  }
+
+  .about-cta-surface {
+    background-color: var(--card);
+    background-image:
+      radial-gradient(
+        24rem 16rem at 100% 0%,
+        rgba(228, 236, 227, 0.95),
+        transparent 72%
+      ),
+      radial-gradient(
+        20rem 14rem at 0% 100%,
+        rgba(199, 154, 59, 0.18),
+        transparent 75%
+      ),
+      linear-gradient(135deg, #fffdf7 0%, #fbf7ec 58%, #f1f5ec 100%);
+  }
+
   .surface-dashboard table thead {
     background-color: color-mix(in oklab, var(--secondary) 55%, var(--card));
   }
