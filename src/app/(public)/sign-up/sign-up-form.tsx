@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
 import { AuthLoadingScreen } from "@/components/auth/auth-loading";
+import { GoogleIcon } from "@/components/auth/google-icon";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,11 +18,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { signUp } from "@/lib/auth-client";
+import { signIn, signUp } from "@/lib/auth-client";
 import {
   buildSignInPath,
   getPostAuthRedirectPath,
 } from "@/lib/auth-roles";
+import { env } from "@/lib/env";
 import {
   DISTRICT_GROUPS,
   isBangladeshDistrict,
@@ -177,6 +179,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const signInHref = buildSignInPath(redirectTo);
 
@@ -213,6 +216,11 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (isSubmitting || isGoogleLoading) {
+      return;
+    }
+
     setFormError(null);
 
     const values: FormValues = {
@@ -273,6 +281,41 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
     }
   }
 
+  async function handleGoogleSignUp() {
+    if (isSubmitting || isGoogleLoading) {
+      return;
+    }
+
+    setFormError(null);
+    setIsGoogleLoading(true);
+
+    try {
+      const callbackPath = redirectTo || "/dashboard";
+      const callbackURL = new URL(callbackPath, env.siteUrl).toString();
+      const { error } = await signIn.social({
+        provider: "google",
+        callbackURL,
+        newUserCallbackURL: callbackURL,
+        requestSignUp: true,
+      });
+
+      if (error) {
+        const message =
+          error.message ||
+          "We couldn't start Google sign-up. Please try again.";
+        setFormError(message);
+        toast.error(message);
+      }
+    } catch {
+      const message =
+        "We couldn't reach the authentication service. Please try again.";
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  }
+
   return (
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
@@ -297,7 +340,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               noValidate
               onSubmit={handleSubmit}
               className="space-y-5"
-              aria-busy={isSubmitting}
+              aria-busy={isSubmitting || isGoogleLoading}
             >
               {formError ? (
                 <div
@@ -326,7 +369,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     setName(event.target.value);
                     clearError("name");
                   }}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleLoading}
                   placeholder="e.g. Ayesha Rahman"
                   aria-invalid={Boolean(errors.name) || undefined}
                   aria-describedby={errors.name ? "name-error" : undefined}
@@ -354,7 +397,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     setEmail(event.target.value);
                     clearError("email");
                   }}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleLoading}
                   placeholder="you@example.com"
                   aria-invalid={Boolean(errors.email) || undefined}
                   aria-describedby={errors.email ? "email-error" : undefined}
@@ -382,7 +425,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     setPassword(event.target.value);
                     clearError("password");
                   }}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleLoading}
                   placeholder="Create a password"
                   aria-invalid={Boolean(errors.password) || undefined}
                   aria-describedby={
@@ -420,7 +463,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                       setPhone(event.target.value);
                       clearError("phone");
                     }}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isGoogleLoading}
                     placeholder="e.g. 01712345678"
                     aria-invalid={Boolean(errors.phone) || undefined}
                     aria-describedby={errors.phone ? "phone-error" : undefined}
@@ -445,7 +488,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                       setDistrict(event.target.value);
                       clearError("district");
                     }}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isGoogleLoading}
                     aria-invalid={Boolean(errors.district) || undefined}
                     aria-describedby={
                       errors.district ? "district-error" : undefined
@@ -507,7 +550,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                               clearError("farmName");
                             }
                           }}
-                          disabled={isSubmitting}
+                          disabled={isSubmitting || isGoogleLoading}
                           className="mt-1 size-4 shrink-0 accent-primary"
                         />
                         <span>
@@ -547,7 +590,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                       setFarmName(event.target.value);
                       clearError("farmName");
                     }}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isGoogleLoading}
                     placeholder="e.g. Sundarban Organic Farmers Group"
                     aria-invalid={Boolean(errors.farmName) || undefined}
                     aria-describedby={
@@ -569,7 +612,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               <Button
                 type="submit"
                 size="lg"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGoogleLoading}
                 className={cn("h-11 w-full px-5 text-base", focusRing)}
               >
                 {isSubmitting ? (
@@ -584,6 +627,44 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                   "Create account"
                 )}
               </Button>
+
+              <div className="flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+
+              <div className="space-y-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={isSubmitting || isGoogleLoading}
+                  onClick={() => void handleGoogleSignUp()}
+                  className={cn("h-11 w-full px-5 text-base", focusRing)}
+                >
+                  {isGoogleLoading ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
+                      />
+                      Redirecting to Google...
+                    </>
+                  ) : (
+                    <>
+                      <GoogleIcon />
+                      Continue with Google
+                    </>
+                  )}
+                </Button>
+                <p className="text-center text-xs leading-5 text-muted-foreground">
+                  Google sign-up creates a buyer account. Use email sign-up to
+                  register as an operator.
+                </p>
+              </div>
             </form>
           </CardContent>
 

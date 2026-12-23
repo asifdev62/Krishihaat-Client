@@ -22,10 +22,10 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const labelClassName =
-  "block text-[0.7rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase";
+  "block text-[0.66rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase";
 
 const selectClassName =
-  "h-11 w-full appearance-none rounded-xl border border-input bg-background/80 px-3.5 pr-10 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-primary/30 hover:bg-background focus-visible:border-ring focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-10 w-full appearance-none rounded-xl border border-input bg-background/80 px-3 pr-9 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-primary/30 hover:bg-background focus-visible:border-ring focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50";
 
 type FilterKey = "search" | "category" | "district" | "sort";
 type FilterUpdates = Partial<Record<FilterKey, string | null>>;
@@ -211,18 +211,18 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
       : categories;
 
   return (
-    <div className="card-surface relative overflow-hidden rounded-3xl border border-border/80 p-4 shadow-lg shadow-primary/5 sm:p-6">
+    <div className="card-surface relative overflow-hidden rounded-[1.75rem] border border-border/80 p-4 shadow-lg shadow-primary/5 sm:p-5">
       <div
         aria-hidden="true"
         className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-70"
       />
 
-      <div className="relative flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+      <div className="relative flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div>
           <p className="font-heading text-lg leading-snug font-semibold tracking-tight text-primary sm:text-xl">
             Find your next harvest
           </p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground sm:text-sm">
             Search by batch title or crop name, then narrow by category,
             district or sort order.
           </p>
@@ -236,15 +236,20 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
         role="search"
         aria-label="Search and filter harvest batches"
         onSubmit={handleSearchSubmit}
-        className="relative mt-5 space-y-4"
+        className="relative mt-4 space-y-3.5"
       >
         <div>
           <label htmlFor="batches-search" className={labelClassName}>
             Search harvests
           </label>
-          <div className="mt-2 flex items-center gap-2 rounded-2xl border border-primary/15 bg-background p-1.5 shadow-sm transition-[border-color,box-shadow] duration-200 focus-within:border-primary/40 focus-within:ring-4 focus-within:ring-primary/10 hover:border-primary/30">
+          <div className="group/search relative mt-1.5 flex items-center gap-2 rounded-[1.15rem] border border-primary/15 bg-gradient-to-r from-card via-background to-secondary/35 p-1.5 shadow-[0_10px_24px_-18px_rgba(31,81,55,0.55)] transition-[border-color,box-shadow,background-color] duration-200 focus-within:border-primary/40 focus-within:shadow-[0_12px_28px_-16px_rgba(31,81,55,0.45)] focus-within:ring-4 focus-within:ring-primary/10 hover:border-primary/30">
             <div className="relative min-w-0 flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-primary/70" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors duration-200 group-focus-within/search:bg-primary group-focus-within/search:text-primary-foreground"
+              >
+                <SearchIcon className="size-3.5" />
+              </span>
               <Input
                 ref={searchInputRef}
                 id="batches-search"
@@ -260,7 +265,7 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
                 }}
                 placeholder="Search by batch title or crop name"
                 autoComplete="off"
-                className="h-11 border-transparent bg-transparent pr-10 pl-11 text-base shadow-none hover:border-transparent hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 md:text-base [&::-webkit-search-cancel-button]:appearance-none"
+                className="h-10 border-transparent bg-transparent pr-9 pl-11 text-sm shadow-none placeholder:text-muted-foreground/75 hover:border-transparent hover:bg-transparent focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
               />
               {params.search ? (
                 <button
@@ -268,18 +273,18 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
                   onClick={handleClearSearch}
                   aria-label="Clear search"
                   className={cn(
-                    "absolute top-1/2 right-1 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    "absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                     focusRing
                   )}
                 >
-                  <CloseIcon className="size-4" />
+                  <CloseIcon className="size-3.5" />
                 </button>
               ) : null}
             </div>
             <button
               type="submit"
               className={cn(
-                "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all duration-200 hover:-translate-y-px hover:bg-primary/90 hover:shadow-md hover:shadow-primary/25 active:translate-y-0",
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-primary to-[#173d2a] px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-white/10 ring-inset transition-all duration-200 hover:-translate-y-px hover:shadow-md hover:brightness-105 active:translate-y-0",
                 focusRing
               )}
             >
@@ -289,12 +294,12 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-3">
           <div>
             <label htmlFor="batches-category" className={labelClassName}>
               Category
             </label>
-            <div className="relative mt-2">
+            <div className="relative mt-1.5">
               <select
                 id="batches-category"
                 name="category"
@@ -313,7 +318,7 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </div>
 
@@ -321,7 +326,7 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
             <label htmlFor="batches-district" className={labelClassName}>
               District
             </label>
-            <div className="relative mt-2">
+            <div className="relative mt-1.5">
               <select
                 id="batches-district"
                 name="district"
@@ -340,7 +345,7 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </div>
 
@@ -348,7 +353,7 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
             <label htmlFor="batches-sort" className={labelClassName}>
               Sort by
             </label>
-            <div className="relative mt-2">
+            <div className="relative mt-1.5">
               <select
                 id="batches-sort"
                 name="sort"
@@ -366,13 +371,13 @@ export function BatchesToolbar({ params, categories }: BatchesToolbarProps) {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </div>
         </div>
       </form>
 
-      <div className="relative mt-5 flex flex-col gap-3 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative mt-4 flex flex-col gap-3 border-t border-border/80 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
         <p
           role="status"
           aria-live="polite"
@@ -422,26 +427,26 @@ export function BatchesToolbarSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="card-surface rounded-3xl border border-border/80 p-4 shadow-sm sm:p-6"
+      className="card-surface rounded-[1.75rem] border border-border/80 p-4 shadow-sm sm:p-5"
     >
       <div className="h-5 w-48 animate-pulse rounded bg-muted" />
-      <div className="mt-2 h-3 w-72 max-w-full animate-pulse rounded bg-muted" />
-      <div className="mt-5">
+      <div className="mt-1.5 h-3 w-72 max-w-full animate-pulse rounded bg-muted" />
+      <div className="mt-4">
         <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-        <div className="mt-2 flex items-center gap-2 rounded-2xl border border-border/70 p-1.5">
-          <div className="h-11 flex-1 animate-pulse rounded-xl bg-muted/70" />
-          <div className="h-11 w-24 shrink-0 animate-pulse rounded-xl bg-muted" />
+        <div className="mt-1.5 flex items-center gap-2 rounded-[1.15rem] border border-border/70 p-1.5">
+          <div className="h-10 flex-1 animate-pulse rounded-xl bg-muted/70" />
+          <div className="h-10 w-24 shrink-0 animate-pulse rounded-xl bg-muted" />
         </div>
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <div className="mt-3.5 grid gap-3.5 sm:grid-cols-3">
         {Array.from({ length: 3 }, (_, index) => (
           <div key={index}>
             <div className="h-3 w-16 animate-pulse rounded bg-muted" />
-            <div className="mt-2 h-11 w-full animate-pulse rounded-xl bg-muted" />
+            <div className="mt-1.5 h-10 w-full animate-pulse rounded-xl bg-muted" />
           </div>
         ))}
       </div>
-      <div className="mt-5 border-t border-border/80 pt-4">
+      <div className="mt-4 border-t border-border/80 pt-3.5">
         <div className="h-3 w-64 max-w-full animate-pulse rounded bg-muted" />
       </div>
     </div>

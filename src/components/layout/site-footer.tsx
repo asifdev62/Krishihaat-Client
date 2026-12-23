@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "cn";
+import { CROP_CATEGORIES } from "@/lib/batches";
 import { BrandLogo } from "./brand-logo";
 
 const footerFocusRing =
@@ -12,14 +13,7 @@ const quickLinks = [
   { label: "Sign In", href: "/sign-in" },
 ] as const;
 
-const cropCategories = [
-  "Fruit",
-  "Vegetable",
-  "Rice & Grain",
-  "Fish",
-  "Honey & Dairy",
-  "Spice",
-] as const;
+const cropCategories = CROP_CATEGORIES.slice(0, 6);
 
 function XIcon({ className }: { className?: string }) {
   return (

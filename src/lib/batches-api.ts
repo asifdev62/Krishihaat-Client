@@ -76,34 +76,7 @@ export async function getBatches(
 export async function getCropCategories(): Promise<string[]> {
   await connection();
 
-  const response = await apiClient.get<ApiEnvelope<unknown[]>>("/api/crops", {
-    query: { isActive: true },
-    cache: "no-store",
-  });
-
-  const crops = response?.data;
-
-  if (!Array.isArray(crops)) {
-    return [...CROP_CATEGORIES];
-  }
-
-  const categories = new Set<string>();
-
-  for (const crop of crops) {
-    if (isRecord(crop) && typeof crop.category === "string") {
-      const category = crop.category.trim();
-
-      if (category) {
-        categories.add(category);
-      }
-    }
-  }
-
-  if (categories.size === 0) {
-    return [...CROP_CATEGORIES];
-  }
-
-  return Array.from(categories).sort((a, b) => a.localeCompare(b));
+  return [...CROP_CATEGORIES];
 }
 
 export async function getBatchById(id: string): Promise<Batch> {
