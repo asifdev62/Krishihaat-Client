@@ -133,24 +133,28 @@ function OverviewContent({
           value={formatNumber(stats.totalOrders)}
           description="All pre-orders placed with your buyer account."
           icon={<StatIcon name="orders" />}
+          tone="blue"
         />
         <DashboardStatCard
           label="Active Orders"
           value={formatNumber(stats.activeOrders)}
           description="Orders currently confirmed or dispatched."
           icon={<StatIcon name="active" />}
+          tone="primary"
         />
         <DashboardStatCard
           label="Total Kg Purchased"
           value={formatKg(stats.totalKgPurchased)}
           description={`Calculated from ${paidOrderLabel}.`}
           icon={<StatIcon name="kg" />}
+          tone="teal"
         />
         <DashboardStatCard
           label="Total Spent"
           value={formatCurrency(stats.totalSpent)}
           description="Total paid amount across successfully paid orders."
           icon={<StatIcon name="spent" />}
+          tone="gold"
         />
       </section>
 
@@ -172,10 +176,17 @@ function OverviewContent({
           }
         />
       ) : (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="card-surface relative overflow-hidden rounded-[1.75rem] border border-border/80 p-5 shadow-md shadow-primary/5 sm:p-6">
+          <div
+            aria-hidden="true"
+            className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-1 opacity-80"
+          />
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h2 className="font-heading text-lg font-semibold tracking-tight text-primary">
+              <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-primary uppercase">
+                Quick access
+              </p>
+              <h2 className="mt-1.5 font-heading text-xl font-semibold tracking-tight text-primary">
                 Manage your purchases
               </h2>
               <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">

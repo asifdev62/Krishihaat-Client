@@ -259,7 +259,7 @@ function OrdersContent({
         <>
           <section
             aria-label="Orders table"
-            className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+            className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
           >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
@@ -348,7 +348,7 @@ function OrdersContent({
             <ul className="space-y-4">
               {filteredOrders.map((order) => (
                 <li key={order._id}>
-                  <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                  <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
                     <div className="flex items-start gap-3">
                       <OrderThumbnail order={order} className="size-16" />
                       <div className="min-w-0 flex-1">

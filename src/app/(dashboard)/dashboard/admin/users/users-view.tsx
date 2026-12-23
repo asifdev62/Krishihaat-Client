@@ -352,7 +352,7 @@ function UsersContent({
         <>
           <section
             aria-label="Users table"
-            className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+            className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
           >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[66rem] border-collapse text-left text-sm">
@@ -432,7 +432,7 @@ function UsersContent({
             <ul className="space-y-4">
               {filteredUsers.map((user) => (
                 <li key={user._id}>
-                  <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                  <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
                     <div className="flex items-start gap-3">
                       <AdminUserAvatar
                         image={user.image}

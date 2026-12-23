@@ -167,6 +167,7 @@ function TransactionsContent({
           value={formatCurrency(totalValidRevenue)}
           description="Total amount from all VALID payments. This total is independent of the selected status filter."
           icon={<RevenueIcon />}
+          tone="gold"
         />
       </section>
 
@@ -204,7 +205,7 @@ function TransactionsContent({
 
           <section
             aria-label="Transactions table"
-            className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+            className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
           >
             <div className="overflow-x-auto">
               <table className="w-full min-w-[78rem] border-collapse text-left text-sm">
@@ -311,7 +312,7 @@ function TransactionsContent({
 function TransactionCard({ payment }: { payment: AdminPayment }) {
   return (
     <li>
-      <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">

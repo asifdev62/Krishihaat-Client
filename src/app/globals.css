@@ -129,3 +129,111 @@
     }
   }
 }
+
+@layer utilities {
+  .surface-hero {
+    background-image:
+      radial-gradient(
+        56rem 28rem at 12% -8%,
+        rgba(228, 236, 227, 0.9),
+        transparent 68%
+      ),
+      radial-gradient(
+        44rem 26rem at 96% 0%,
+        rgba(243, 233, 210, 0.75),
+        transparent 70%
+      );
+  }
+
+  .surface-dashboard {
+    background-color: #f6f2e7;
+    background-image:
+      radial-gradient(
+        52rem 30rem at 8% -10%,
+        rgba(228, 236, 227, 0.9),
+        transparent 70%
+      ),
+      radial-gradient(
+        42rem 26rem at 100% 0%,
+        rgba(243, 233, 210, 0.85),
+        transparent 72%
+      ),
+      linear-gradient(rgba(31, 81, 55, 0.032) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(31, 81, 55, 0.032) 1px, transparent 1px);
+    background-size:
+      auto,
+      auto,
+      36px 36px,
+      36px 36px;
+  }
+
+  .dashboard-sidebar-surface {
+    background-color: #173d2a;
+    background-image:
+      radial-gradient(
+        22rem 18rem at 0% 0%,
+        rgba(255, 253, 247, 0.13),
+        transparent 68%
+      ),
+      radial-gradient(
+        20rem 20rem at 100% 100%,
+        rgba(199, 154, 59, 0.2),
+        transparent 72%
+      ),
+      linear-gradient(180deg, #173d2a 0%, #1a452f 52%, #143524 100%);
+  }
+
+  .dashboard-page-header-surface {
+    background-color: var(--card);
+    background-image:
+      radial-gradient(
+        26rem 16rem at 100% 0%,
+        rgba(228, 236, 227, 0.95),
+        transparent 72%
+      ),
+      radial-gradient(
+        18rem 12rem at 78% 110%,
+        rgba(199, 154, 59, 0.16),
+        transparent 72%
+      ),
+      linear-gradient(135deg, #fffdf7 0%, #fbf7ec 55%, #f1f5ec 100%);
+  }
+
+  .surface-dashboard table thead {
+    background-color: color-mix(in oklab, var(--secondary) 55%, var(--card));
+  }
+
+  .surface-dashboard table tbody tr {
+    border-color: color-mix(in oklab, var(--border) 78%, transparent);
+  }
+
+  .surface-dashboard table tbody tr:hover {
+    background-color: color-mix(in oklab, var(--secondary) 34%, transparent);
+  }
+
+  .card-surface {
+    background-image: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--card) 94%, var(--secondary)),
+      var(--card) 58%
+    );
+  }
+
+  .accent-rule {
+    background-image: linear-gradient(
+      90deg,
+      var(--primary),
+      var(--brand-gold) 55%,
+      transparent
+    );
+  }
+
+  .dashboard-bar-fill {
+    background-image: linear-gradient(
+      90deg,
+      var(--primary),
+      #3a7a56 68%,
+      var(--brand-gold)
+    );
+  }
+}

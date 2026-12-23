@@ -205,7 +205,7 @@ function BatchOrdersContent({
     <>
       <section
         aria-labelledby="batch-overview-heading"
-        className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+        className="card-surface relative overflow-hidden rounded-[1.75rem] border border-border/80 p-5 shadow-md shadow-primary/5 sm:p-6"
       >
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
@@ -311,24 +311,28 @@ function BatchOrdersContent({
           value={formatNumber(summary.totalOrders)}
           description="All buyer orders recorded for this harvest batch."
           icon={<SummaryIcon name="orders" />}
+          tone="blue"
         />
         <DashboardStatCard
           label="Total Kg Sold"
           value={formatKg(summary.totalKgSold)}
           description="Paid order quantity across this harvest batch."
           icon={<SummaryIcon name="kg" />}
+          tone="teal"
         />
         <DashboardStatCard
           label="Kg Left"
           value={formatKg(summary.remainingKg)}
           description="Quantity still available from the listed batch total."
           icon={<SummaryIcon name="remaining" />}
+          tone="gold"
         />
         <DashboardStatCard
           label="Revenue (BDT)"
           value={formatCurrency(summary.revenue)}
           description="Paid revenue from valid payments for this batch."
           icon={<SummaryIcon name="revenue" />}
+          tone="primary"
         />
       </section>
 
@@ -369,7 +373,7 @@ function OrdersSection({
         />
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block">
+          <div className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[78rem] border-collapse text-left text-sm">
                 <caption className="sr-only">
@@ -458,7 +462,7 @@ function OrdersSection({
           <ul className="space-y-4 lg:hidden">
             {orders.map((order) => (
               <li key={order._id}>
-                <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="font-semibold text-foreground">

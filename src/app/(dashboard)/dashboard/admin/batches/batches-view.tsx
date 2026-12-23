@@ -192,7 +192,7 @@ function BatchesContent({
 
       <section
         aria-label="Batches table"
-        className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+        className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[82rem] border-collapse text-left text-sm">
@@ -311,7 +311,7 @@ function BatchCard({ batch }: { batch: AdminBatch }) {
 
   return (
     <li>
-      <article className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row">
           <BatchThumbnail
             image={batch.image}

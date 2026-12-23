@@ -342,7 +342,7 @@ function CropsContent({
 
       <section
         aria-label="Crop catalogue table"
-        className="hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:block"
+        className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[62rem] border-collapse text-left text-sm">
@@ -413,7 +413,7 @@ function CropsContent({
         <ul className="space-y-4">
           {crops.map((crop) => (
             <li key={crop._id}>
-              <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
                 <div className="flex items-start gap-3">
                   <CropThumbnail image={crop.image} className="size-16" />
                   <div className="min-w-0 flex-1">

@@ -2,14 +2,17 @@ import { cn } from "cn";
 
 type BrandMarkProps = {
   className?: string;
+  inverse?: boolean;
 };
 
-export function BrandMark({ className }: BrandMarkProps) {
+export function BrandMark({ className, inverse = false }: BrandMarkProps) {
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground",
+        inverse &&
+          "bg-primary-foreground text-primary shadow-sm ring-1 ring-primary-foreground/20",
         className
       )}
     >
@@ -26,7 +29,7 @@ export function BrandMark({ className }: BrandMarkProps) {
         />
         <path
           d="M5 20c2.8-4.3 6.6-7.2 11.5-9.3"
-          stroke="var(--primary)"
+          stroke={inverse ? "var(--primary-foreground)" : "var(--primary)"}
           strokeWidth="1.6"
           strokeLinecap="round"
         />
@@ -39,19 +42,22 @@ type BrandLogoProps = {
   className?: string;
   markClassName?: string;
   wordmarkClassName?: string;
+  inverse?: boolean;
 };
 
 export function BrandLogo({
   className,
   markClassName,
   wordmarkClassName,
+  inverse = false,
 }: BrandLogoProps) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark className={markClassName} />
+      <BrandMark inverse={inverse} className={markClassName} />
       <span
         className={cn(
-          "font-heading text-2xl leading-none font-semibold tracking-tight text-foreground",
+          "font-heading text-2xl leading-none font-semibold tracking-tight",
+          inverse ? "text-primary-foreground" : "text-foreground",
           wordmarkClassName
         )}
       >

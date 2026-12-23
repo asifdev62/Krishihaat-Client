@@ -16,6 +16,9 @@ import { BrandLogo, BrandMark } from "./brand-logo";
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+const sidebarFocusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
+
 type NavIconName =
   | "overview"
   | "orders"
@@ -295,6 +298,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const role: UserRole = user?.role ?? "user";
   const roleLabel = ROLE_LABELS[role];
   const navItems = [...ROLE_NAVIGATION[role], PROFILE_NAV_ITEM];
+  const activeNavItem = navItems.find((item) =>
+    isActiveNav(pathname, item.href)
+  );
+  const activeLabel = activeNavItem?.label ?? "Dashboard";
 
   useEffect(() => {
     if (!isMobileMenuOpen) {
@@ -327,13 +334,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         Skip to dashboard content
       </a>
 
-      <div className="min-h-dvh bg-muted/40 lg:flex">
+      <div className="surface-dashboard min-h-dvh lg:flex">
         {isMobileMenuOpen ? (
           <button
             type="button"
             aria-label="Close dashboard navigation"
             onClick={closeMobileMenu}
-            className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-40 bg-primary/35 backdrop-blur-sm lg:hidden"
           />
         ) : null}
 
@@ -341,16 +348,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           id="dashboard-sidebar"
           aria-label="Dashboard navigation"
           className={cn(
-            "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-card transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0",
+            "dashboard-sidebar-surface fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/10 text-primary-foreground shadow-xl transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:shadow-lg lg:shadow-primary/10",
             isMobileMenuOpen
-              ? "translate-x-0 shadow-xl lg:shadow-none"
+              ? "translate-x-0 shadow-2xl lg:shadow-lg"
               : "-translate-x-full",
             isSidebarCollapsed ? "lg:w-20" : "lg:w-72"
           )}
         >
           <div
             className={cn(
-              "flex h-16 shrink-0 items-center border-b border-border px-4",
+              "flex h-[4.25rem] shrink-0 items-center border-b border-white/10 px-4",
               isSidebarCollapsed
                 ? "justify-between gap-3 lg:justify-center lg:px-2"
                 : "justify-between gap-3"
@@ -360,17 +367,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               href="/"
               aria-label="KrishiHaat home"
               onClick={closeMobileMenu}
-              className={cn("flex shrink-0 rounded-lg", focusRing)}
+              className={cn("flex shrink-0 rounded-xl", sidebarFocusRing)}
             >
               {isSidebarCollapsed ? (
                 <>
-                  <BrandMark className="hidden lg:flex" />
+                  <BrandMark inverse className="hidden lg:flex" />
                   <span className="lg:hidden">
-                    <BrandLogo />
+                    <BrandLogo inverse />
                   </span>
                 </>
               ) : (
-                <BrandLogo />
+                <BrandLogo inverse />
               )}
             </Link>
 
@@ -379,26 +386,35 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               onClick={closeMobileMenu}
               aria-label="Close dashboard navigation"
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden",
-                focusRing
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-primary-foreground/70 transition-colors hover:bg-white/10 hover:text-primary-foreground lg:hidden",
+                sidebarFocusRing
               )}
             >
               <DashboardIcon name="close" className="size-5" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="flex-1 overflow-y-auto px-3 py-5">
             <p
               className={cn(
-                "px-3 pb-2 text-[0.68rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase",
-                isSidebarCollapsed && "lg:sr-only"
+                "mb-3 flex items-center gap-2 px-3 text-[0.63rem] font-semibold tracking-[0.18em] text-primary-foreground/50 uppercase",
+                isSidebarCollapsed && "lg:justify-center lg:px-0"
               )}
             >
-              {roleLabel} dashboard
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-1.5 w-1.5 shrink-0 rounded-full bg-brand-gold",
+                  isSidebarCollapsed && "lg:block"
+                )}
+              />
+              <span className={cn(isSidebarCollapsed && "lg:sr-only")}>
+                {roleLabel} workspace
+              </span>
             </p>
 
             <nav aria-label={`${roleLabel} dashboard`}>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {navItems.map((item) => {
                   const isActive = isActiveNav(pathname, item.href);
 
@@ -410,18 +426,33 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         aria-current={isActive ? "page" : undefined}
                         onClick={closeMobileMenu}
                         className={cn(
-                          "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                          "group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
                           isSidebarCollapsed && "lg:justify-center lg:px-2",
                           isActive
-                            ? "bg-secondary text-primary"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                          focusRing
+                            ? "bg-primary-foreground text-primary shadow-lg shadow-black/10"
+                            : "text-primary-foreground/75 hover:bg-white/10 hover:text-primary-foreground",
+                          sidebarFocusRing
                         )}
                       >
-                        <DashboardIcon
-                          name={item.icon}
-                          className="size-5 shrink-0"
-                        />
+                        {isActive ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1/2 left-0 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand-gold"
+                          />
+                        ) : null}
+                        <span
+                          className={cn(
+                            "flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-200",
+                            isActive
+                              ? "bg-secondary text-primary"
+                              : "bg-white/[0.07] text-primary-foreground/75 group-hover:bg-white/[0.12] group-hover:text-primary-foreground"
+                          )}
+                        >
+                          <DashboardIcon
+                            name={item.icon}
+                            className="size-[1.1rem]"
+                          />
+                        </span>
                         <span
                           className={cn(
                             "truncate",
@@ -440,7 +471,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <div
             className={cn(
-              "border-t border-border p-4",
+              "border-t border-white/10 p-3",
               isSidebarCollapsed && "lg:px-2"
             )}
           >
@@ -449,12 +480,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               onClick={closeMobileMenu}
               title={isSidebarCollapsed ? "Back to Home" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                "group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-sm font-medium text-primary-foreground/80 transition-all duration-200 hover:border-white/20 hover:bg-white/10 hover:text-primary-foreground",
                 isSidebarCollapsed && "lg:justify-center lg:px-2",
-                focusRing
+                sidebarFocusRing
               )}
             >
-              <DashboardIcon name="home" className="size-5 shrink-0" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-primary-foreground/80 transition-colors group-hover:bg-white/[0.12] group-hover:text-primary-foreground">
+                <DashboardIcon name="home" className="size-4" />
+              </span>
               <span className={cn(isSidebarCollapsed && "lg:sr-only")}>
                 Back to Home
               </span>
@@ -463,7 +496,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-30 flex h-[4.25rem] items-center gap-3 border-b border-border/70 bg-background/80 px-4 shadow-xs backdrop-blur-xl sm:px-6 lg:px-8">
             <button
               type="button"
               aria-label="Open dashboard navigation"
@@ -471,7 +504,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen(true)}
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted lg:hidden",
+                "inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground shadow-xs transition-colors hover:border-primary/20 hover:bg-secondary/60 lg:hidden",
                 focusRing
               )}
             >
@@ -487,7 +520,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               aria-expanded={!isSidebarCollapsed}
               onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
               className={cn(
-                "hidden size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-muted lg:inline-flex",
+                "hidden size-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground shadow-xs transition-colors hover:border-primary/20 hover:bg-secondary/60 lg:inline-flex",
                 focusRing
               )}
             >
@@ -495,11 +528,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </button>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                Dashboard
+              <p className="hidden truncate text-[0.62rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase sm:block">
+                KrishiHaat · {roleLabel} workspace
               </p>
-              <p className="hidden truncate text-xs text-muted-foreground sm:block">
-                {user ? `${roleLabel} workspace` : "KrishiHaat workspace"}
+              <p className="truncate font-heading text-lg leading-tight font-semibold tracking-tight text-primary">
+                {activeLabel}
               </p>
             </div>
 
@@ -507,7 +540,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               href="/"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),
-                "shrink-0 text-muted-foreground hover:text-foreground",
+                "shrink-0 rounded-xl text-muted-foreground hover:bg-card hover:text-primary",
                 focusRing
               )}
             >
@@ -518,7 +551,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {isPending ? (
               <div
                 aria-label="Loading account"
-                className="flex items-center gap-2.5 border-l border-border pl-3"
+                className="ml-1 flex items-center gap-2.5 rounded-xl border border-transparent py-1 pl-2"
               >
                 <span className="size-9 animate-pulse rounded-full bg-muted" />
                 <span className="hidden space-y-1.5 sm:block">
@@ -527,22 +560,29 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </span>
               </div>
             ) : user ? (
-              <div className="flex min-w-0 items-center gap-2.5 border-l border-border pl-3">
+              <Link
+                href="/dashboard/profile"
+                aria-label="Open your profile"
+                className={cn(
+                  "ml-1 flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-transparent py-1 pr-2 pl-2 transition-colors hover:border-border/70 hover:bg-card",
+                  focusRing
+                )}
+              >
                 <UserAvatar image={user.image} name={user.name} />
-                <div className="min-w-0">
-                  <p className="max-w-24 truncate text-sm font-semibold text-foreground sm:max-w-48">
+                <span className="hidden min-w-0 sm:block">
+                  <span className="block max-w-24 truncate text-sm font-semibold text-foreground md:max-w-40">
                     {user.name?.trim() || "KrishiHaat user"}
-                  </p>
+                  </span>
                   <span
                     className={cn(
-                      "mt-0.5 inline-flex h-5 items-center rounded-full border px-2 text-[0.65rem] font-semibold tracking-wide uppercase",
+                      "mt-0.5 inline-flex h-5 items-center rounded-full border px-2 text-[0.62rem] font-semibold tracking-wide uppercase",
                       roleBadgeClassName(role)
                     )}
                   >
                     {roleLabel}
                   </span>
-                </div>
-              </div>
+                </span>
+              </Link>
             ) : (
               <Link
                 href="/sign-in"
@@ -559,7 +599,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           <main
             id="dashboard-main-content"
-            className="flex-1 p-4 sm:p-6 lg:p-8"
+            className="flex-1 p-4 sm:p-6 lg:p-8 xl:p-10"
           >
             {children}
           </main>
