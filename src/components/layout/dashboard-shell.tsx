@@ -257,7 +257,7 @@ function UserAvatar({
   const initial = name?.trim().charAt(0).toUpperCase();
 
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold text-primary">
+    <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/15 bg-gradient-to-br from-secondary via-secondary to-accent font-heading text-base font-semibold text-primary shadow-xs ring-2 ring-card">
       {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -279,14 +279,14 @@ function UserAvatar({
 
 function roleBadgeClassName(role: UserRole): string {
   if (role === "admin") {
-    return "border-primary/20 bg-primary text-primary-foreground";
+    return "border-primary/25 bg-primary text-primary-foreground shadow-xs";
   }
 
   if (role === "operator") {
-    return "border-brand-gold/40 bg-brand-gold/20 text-brand-gold-foreground";
+    return "border-brand-gold/45 bg-brand-gold/20 text-brand-gold-foreground";
   }
 
-  return "border-border bg-secondary text-secondary-foreground";
+  return "border-primary/15 bg-secondary/85 text-primary";
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -551,9 +551,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {isPending ? (
               <div
                 aria-label="Loading account"
-                className="ml-1 flex items-center gap-2.5 rounded-xl border border-transparent py-1 pl-2"
+                className="ml-1 flex items-center gap-3 rounded-2xl border border-border/60 bg-card/55 p-1.5 sm:pr-3"
               >
-                <span className="size-9 animate-pulse rounded-full bg-muted" />
+                <span className="size-10 animate-pulse rounded-full bg-muted" />
                 <span className="hidden space-y-1.5 sm:block">
                   <span className="block h-3 w-20 animate-pulse rounded bg-muted" />
                   <span className="block h-2.5 w-12 animate-pulse rounded bg-muted" />
@@ -564,21 +564,25 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 href="/dashboard/profile"
                 aria-label="Open your profile"
                 className={cn(
-                  "ml-1 flex min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-transparent py-1 pr-2 pl-2 transition-colors hover:border-border/70 hover:bg-card",
+                  "group ml-1 flex min-w-0 shrink-0 items-center gap-3 rounded-2xl border border-border/70 bg-card/65 p-1.5 shadow-xs backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-md sm:pr-3",
                   focusRing
                 )}
               >
                 <UserAvatar image={user.image} name={user.name} />
-                <span className="hidden min-w-0 sm:block">
-                  <span className="block max-w-24 truncate text-sm font-semibold text-foreground md:max-w-40">
+                <span className="hidden min-w-0 flex-col items-start justify-center gap-1 sm:flex">
+                  <span className="block max-w-24 truncate text-sm leading-none font-semibold tracking-tight text-foreground md:max-w-40">
                     {user.name?.trim() || "KrishiHaat user"}
                   </span>
                   <span
                     className={cn(
-                      "mt-0.5 inline-flex h-5 items-center rounded-full border px-2 text-[0.62rem] font-semibold tracking-wide uppercase",
+                      "inline-flex h-[1.125rem] shrink-0 items-center gap-1 rounded-full border px-1.5 text-[0.55rem] leading-none font-bold tracking-[0.12em] uppercase",
                       roleBadgeClassName(role)
                     )}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="size-1 rounded-full bg-current opacity-70"
+                    />
                     {roleLabel}
                   </span>
                 </span>

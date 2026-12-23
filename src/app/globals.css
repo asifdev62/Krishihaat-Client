@@ -199,6 +199,22 @@
       linear-gradient(135deg, #fffdf7 0%, #fbf7ec 55%, #f1f5ec 100%);
   }
 
+  .site-footer-surface {
+    background-color: #143524;
+    background-image:
+      radial-gradient(
+        38rem 24rem at 6% 0%,
+        rgba(228, 236, 227, 0.12),
+        transparent 70%
+      ),
+      radial-gradient(
+        32rem 22rem at 96% 6%,
+        rgba(199, 154, 59, 0.16),
+        transparent 72%
+      ),
+      linear-gradient(180deg, #173d2a 0%, #143524 55%, #102b1d 100%);
+  }
+
   .surface-dashboard table thead {
     background-color: color-mix(in oklab, var(--secondary) 55%, var(--card));
   }
