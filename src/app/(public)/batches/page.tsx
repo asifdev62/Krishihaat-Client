@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -53,6 +54,49 @@ function LeafIcon({ className }: { className?: string }) {
   );
 }
 
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function ArrowDownIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M12 5v14" />
+      <path d="m6 13 6 6 6-6" />
+    </svg>
+  );
+}
+
+const heroHighlights = [
+  "Verified farmer groups",
+  "Pre-order by kilogram",
+  "Secure online payment",
+] as const;
+
 type BatchesPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
@@ -102,32 +146,165 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
 
   return (
     <main>
-      <section className="border-b border-border bg-background">
-        <div className="mx-auto w-full max-w-(--container-page) px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
-            <LeafIcon className="size-4 shrink-0" />
-            Open harvests across Bangladesh
-            <span
+      <section className="surface-hero relative overflow-hidden border-b border-border bg-background">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-secondary/60 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-24 -right-16 size-64 rounded-full bg-brand-gold/15 blur-3xl"
+        />
+
+        <div className="relative mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-16 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.82fr)] lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-20">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/90 px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase shadow-xs backdrop-blur-sm sm:text-xs">
+              <LeafIcon className="size-4 shrink-0" />
+              Open harvests across Bangladesh
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-brand-gold"
+              />
+            </p>
+
+            <h1 className="mt-5 max-w-2xl font-heading text-4xl leading-[1.04] font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.6rem]">
+              Harvest{" "}
+              <span className="relative inline-block text-primary">
+                Batches
+                <span
+                  aria-hidden="true"
+                  className="accent-rule absolute inset-x-0 -bottom-1.5 h-1 rounded-full opacity-80"
+                />
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              Browse every open harvest from verified farmer groups. Search by
+              batch title or crop, filter by category and district, and compare
+              prices before you reserve.
+            </p>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="#open-harvests"
+                className={cn(
+                  buttonVariants({ variant: "default", size: "lg" }),
+                  focusRing,
+                  "h-11 px-5 text-base"
+                )}
+              >
+                Browse Open Harvests
+                <ArrowDownIcon className="size-4" />
+              </Link>
+              <Link
+                href="/register"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  focusRing,
+                  "h-11 px-5 text-base"
+                )}
+              >
+                Sell Your Harvest
+              </Link>
+            </div>
+
+            <ul
+              aria-label="Harvest marketplace highlights"
+              className="mt-7 flex flex-wrap gap-2.5"
+            >
+              {heroHighlights.map((highlight) => (
+                <li
+                  key={highlight}
+                  className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                  >
+                    <CheckIcon className="size-2.5" />
+                  </span>
+                  {highlight}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-lg lg:mx-0 lg:max-w-none">
+            <div
               aria-hidden="true"
-              className="size-1.5 rounded-full bg-brand-gold"
+              className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary/80 lg:block"
             />
-          </p>
 
-          <h1 className="mt-4 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl">
-            Harvest Batches
-          </h1>
+            <div className="group relative overflow-hidden rounded-[2rem] border border-border/80 bg-card p-2 shadow-xl shadow-primary/10 sm:p-2.5">
+              <div className="relative aspect-[5/4] overflow-hidden rounded-[1.55rem] bg-muted">
+                <Image
+                  src="/images/hervest.jpg"
+                  alt="Freshly harvested vegetables arranged in baskets and wooden crates on a farm table"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 38vw, (min-width: 640px) 70vw, 100vw"
+                  className="object-cover object-[center_62%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to top, rgba(20, 54, 32, 0.84), rgba(20, 54, 32, 0.14) 56%, transparent)",
+                  }}
+                />
+                <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-background/40 bg-background/90 px-3 py-1.5 text-[0.65rem] font-semibold tracking-[0.12em] text-primary uppercase shadow-sm backdrop-blur-md">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-brand-gold"
+                  />
+                  Verified farmer groups
+                </span>
+                <div className="absolute inset-x-4 bottom-12 sm:inset-x-5 sm:bottom-14">
+                  <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-background/75 uppercase">
+                    Harvest season is open
+                  </p>
+                  <p className="mt-1.5 max-w-xs font-heading text-2xl leading-snug font-semibold tracking-tight text-background sm:text-[1.7rem]">
+                    Fresh produce, straight from the farm.
+                  </p>
+                </div>
+              </div>
+            </div>
 
-          <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            Browse every open harvest from verified farmer groups. Search by
-            batch title or crop, filter by category and district, and compare
-            prices before you reserve.
-          </p>
+            <dl className="card-surface relative z-10 mx-4 -mt-9 grid grid-cols-3 divide-x divide-border/80 overflow-hidden rounded-2xl border border-border/80 shadow-lg shadow-primary/10 sm:mx-8">
+              <div className="px-2 py-3.5 text-center sm:px-4">
+                <dt className="text-[0.62rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  Open harvests
+                </dt>
+                <dd className="mt-1 font-heading text-2xl leading-none font-semibold text-primary">
+                  {data ? data.total : "—"}
+                </dd>
+              </div>
+              <div className="px-2 py-3.5 text-center sm:px-4">
+                <dt className="text-[0.62rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  Crop categories
+                </dt>
+                <dd className="mt-1 font-heading text-2xl leading-none font-semibold text-primary">
+                  {categories.length}
+                </dd>
+              </div>
+              <div className="px-2 py-3.5 text-center sm:px-4">
+                <dt className="text-[0.62rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                  Checkout
+                </dt>
+                <dd className="mt-1.5 font-heading text-base leading-none font-semibold text-primary sm:text-lg">
+                  SSLCommerz
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </section>
 
       <section
+        id="open-harvests"
         aria-labelledby="batches-results-heading"
-        className="bg-muted/30"
+        className="scroll-mt-24 bg-muted/30"
       >
         <div className="mx-auto w-full max-w-(--container-page) px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
           <Suspense fallback={<BatchesToolbarSkeleton />}>

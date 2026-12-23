@@ -81,11 +81,15 @@ export function HowItWorks() {
         <ol className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {steps.map((step) => (
             <li key={step.number} className="h-full">
-              <div className="flex h-full flex-col rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+              <div className="card-surface group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-md">
+                <div
+                  aria-hidden="true"
+                  className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-50 transition-opacity duration-300 group-hover:opacity-100"
+                />
                 <div className="flex items-center justify-between gap-3">
                   <span
                     aria-hidden="true"
-                    className="flex size-11 items-center justify-center rounded-xl bg-secondary font-heading text-lg font-semibold text-primary"
+                    className="flex size-11 items-center justify-center rounded-xl bg-secondary font-heading text-lg font-semibold text-primary shadow-xs transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground"
                   >
                     {step.number}
                   </span>

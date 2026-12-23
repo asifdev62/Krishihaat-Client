@@ -1,0 +1,57 @@
+warning: in the working copy of 'src/app/(dashboard)/dashboard/admin/batches/batches-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/admin/crops/crops-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/admin/overview-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/admin/transactions/transactions-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/admin/users/users-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/operator/my-batches/[id]/batch-orders-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/operator/my-batches/my-batches-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/operator/overview-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/user/orders/orders-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/user/overview-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(dashboard)/dashboard/user/payments/payments-view.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(public)/batches/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/(public)/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/globals.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/batches/batches-page-skeleton.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/batches/batches-toolbar.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/dashboard/dashboard-stats.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/dashboard/dashboard-ui.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/home/featured-crops.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/home/hero-section.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/home/how-it-works.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/home/latest-batches.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/home/why-buy-direct.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/layout/brand-logo.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/layout/dashboard-shell.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/ui/button.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/ui/card.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/ui/input.tsx', LF will be replaced by CRLF the next time Git touches it
+ .../dashboard/admin/batches/batches-view.tsx       |   4 [32m+[m[31m-[m
+ .../dashboard/admin/crops/crops-view.tsx           |   4 [32m+[m[31m-[m
+ .../(dashboard)/dashboard/admin/overview-view.tsx  |  89 [32m++++[m[31m--[m
+ .../admin/transactions/transactions-view.tsx       |   5 [32m+[m[31m-[m
+ .../dashboard/admin/users/users-view.tsx           |   4 [32m+[m[31m-[m
+ .../operator/my-batches/[id]/batch-orders-view.tsx |  10 [32m+[m[31m-[m
+ .../operator/my-batches/my-batches-view.tsx        |   4 [32m+[m[31m-[m
+ .../dashboard/operator/overview-view.tsx           | 152 [32m+++++++[m[31m---[m
+ .../dashboard/user/orders/orders-view.tsx          |   4 [32m+[m[31m-[m
+ .../(dashboard)/dashboard/user/overview-view.tsx   |  17 [32m+[m[31m-[m
+ .../dashboard/user/payments/payments-view.tsx      |   4 [32m+[m[31m-[m
+ src/app/(public)/batches/page.tsx                  | 211 [32m+++++++++++[m[31m--[m
+ src/app/(public)/page.tsx                          |   9 [32m+[m[31m-[m
+ src/app/globals.css                                | 108 [32m+++++++[m
+ src/components/batches/batches-page-skeleton.tsx   |  27 [32m+[m[31m-[m
+ src/components/batches/batches-toolbar.tsx         | 324 [32m++++++++++++[m[31m--------[m
+ src/components/dashboard/dashboard-stats.tsx       |  76 [32m++++[m[31m-[m
+ src/components/dashboard/dashboard-ui.tsx          |  84 [32m+++++[m[31m-[m
+ src/components/home/featured-crops.tsx             | 331 [32m++++++++++++++[m[31m-------[m
+ src/components/home/hero-section.tsx               |  51 [32m+++[m[31m-[m
+ src/components/home/how-it-works.tsx               |   8 [32m+[m[31m-[m
+ src/components/home/latest-batches.tsx             |  11 [32m+[m[31m-[m
+ src/components/home/why-buy-direct.tsx             |  13 [32m+[m[31m-[m
+ src/components/layout/brand-logo.tsx               |  14 [32m+[m[31m-[m
+ src/components/layout/dashboard-shell.tsx          | 130 [32m+++++[m[31m---[m
+ src/components/ui/button.tsx                       |   9 [32m+[m[31m-[m
+ src/components/ui/card.tsx                         |   2 [32m+[m[31m-[m
+ src/components/ui/input.tsx                        |   2 [32m+[m[31m-[m
+ 28 files changed, 1271 insertions(+), 436 deletions(-)

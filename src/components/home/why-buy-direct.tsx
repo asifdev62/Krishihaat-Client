@@ -59,14 +59,14 @@ export function WhyBuyDirect() {
             aria-hidden="true"
             className="absolute inset-0 hidden -translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
           />
-          <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
+          <div className="group relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
             <Image
               src="/images/whykrishihaat.jpg"
               alt="Aerial view of lush green farmland with greenhouse clusters and crop fields"
               width={736}
               height={736}
               sizes="(min-width: 1024px) 46vw, 100vw"
-              className="h-auto w-full object-cover"
+              className="h-auto w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             />
           </div>
         </div>
@@ -88,12 +88,15 @@ export function WhyBuyDirect() {
             a shorter path from the field to your kitchen.
           </p>
 
-          <ul className="mt-7 space-y-5">
+          <ul className="mt-7 space-y-3">
             {trustPoints.map((point) => (
-              <li key={point.title} className="flex gap-3.5">
+              <li
+                key={point.title}
+                className="group flex gap-3.5 rounded-xl px-1 py-1.5 transition-colors duration-200 hover:bg-secondary/35"
+              >
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                  className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-primary shadow-xs transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground"
                 >
                   <CheckIcon className="size-4" />
                 </span>

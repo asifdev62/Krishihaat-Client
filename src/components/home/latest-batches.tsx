@@ -145,10 +145,10 @@ export async function LatestBatches() {
             </div>
           </div>
         ) : !data || data.batches.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-border bg-card px-5 py-12 text-center sm:px-8">
+          <div className="card-surface mt-10 rounded-2xl border border-border px-5 py-12 text-center shadow-sm sm:px-8">
             <span
               aria-hidden="true"
-              className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary"
+              className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-primary/15 bg-secondary text-primary shadow-xs"
             >
               <LeafIcon className="size-6" />
             </span>
@@ -157,18 +157,19 @@ export async function LatestBatches() {
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
               Verified farmer groups are preparing their next harvest batches.
-              Check back soon, or list your own harvest if you are a farmer.
+              Explore the crop catalogue while you wait, or list your own
+              harvest if you are a farmer.
             </p>
             <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
-                href="/batches"
+                href="/#featured-crops-heading"
                 className={cn(
                   buttonVariants({ variant: "default", size: "lg" }),
                   focusRing,
                   "h-10 px-4"
                 )}
               >
-                Browse Harvests
+                Explore Crop Catalogue
               </Link>
               <Link
                 href="/register"

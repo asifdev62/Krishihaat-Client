@@ -61,13 +61,37 @@ function LeafIcon({ className }: { className?: string }) {
   );
 }
 
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+const trustHighlights = [
+  "Verified farmer groups",
+  "Secure SSLCommerz checkout",
+  "Fresh after harvest",
+] as const;
+
 export function HeroSection() {
   const reduceMotion = useReducedMotion() === true;
 
   return (
     <section
       aria-labelledby="hero-heading"
-      className="overflow-hidden border-b border-border bg-background"
+      className="surface-hero relative overflow-hidden border-b border-border bg-background"
     >
       <motion.div
         variants={containerVariants}
@@ -134,6 +158,27 @@ export function HeroSection() {
               Sell Your Harvest
             </Link>
           </motion.div>
+
+          <motion.ul
+            variants={itemVariants}
+            aria-label="KrishiHaat trust highlights"
+            className="mt-7 flex flex-wrap gap-2.5"
+          >
+            {trustHighlights.map((highlight) => (
+              <li
+                key={highlight}
+                className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur-sm"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                >
+                  <CheckIcon className="size-2.5" />
+                </span>
+                {highlight}
+              </li>
+            ))}
+          </motion.ul>
         </div>
 
         <motion.div
@@ -145,7 +190,7 @@ export function HeroSection() {
             className="absolute inset-0 hidden translate-x-4 translate-y-4 rounded-[2rem] bg-secondary lg:block"
           />
 
-          <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
+          <div className="group relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-sm">
             <Image
               src="/images/hero-basta.webp"
               alt="A farmer holding a woven basket filled with freshly harvested vegetables"
@@ -154,7 +199,7 @@ export function HeroSection() {
               preload
               fetchPriority="high"
               sizes="(min-width: 1024px) 46vw, (min-width: 640px) 90vw, 100vw"
-              className="h-auto w-full object-cover"
+              className="h-auto w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             />
           </div>
 

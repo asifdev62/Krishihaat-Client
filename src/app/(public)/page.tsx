@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FeaturedCrops } from "@/components/home/featured-crops";
+import {
+  FeaturedCrops,
+  FeaturedCropsSkeleton,
+} from "@/components/home/featured-crops";
 import { HeroSection } from "@/components/home/hero-section";
 import { HowItWorks } from "@/components/home/how-it-works";
 import {
@@ -24,7 +27,9 @@ export default function Home() {
       </Suspense>
       <HowItWorks />
       <WhyBuyDirect />
-      <FeaturedCrops />
+      <Suspense fallback={<FeaturedCropsSkeleton />}>
+        <FeaturedCrops />
+      </Suspense>
     </main>
   );
 }
