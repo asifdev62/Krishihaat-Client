@@ -167,6 +167,96 @@ function SproutIcon({ className }: { className?: string }) {
   );
 }
 
+function UserPlusIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <circle cx="10" cy="8" r="3.5" />
+      <path d="M4 20a6 6 0 0 1 9-5.2" />
+      <path d="M18 8v6" />
+      <path d="M15 11h6" />
+    </svg>
+  );
+}
+
+function ClipboardIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <rect x="5" y="4" width="14" height="17" rx="2.5" />
+      <path d="M9 4.5h6v3H9z" />
+      <path d="M9 11h6" />
+      <path d="M9 15h4" />
+    </svg>
+  );
+}
+
+function ShieldCheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M12 3 5 6v5c0 4.4 2.9 7.7 7 10 4.1-2.3 7-5.6 7-10V6l-7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function TruckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M3 6h11v10H3z" />
+      <path d="M14 9h4l3 3v4h-7z" />
+      <circle cx="7" cy="17.5" r="2" />
+      <circle cx="17.5" cy="17.5" r="2" />
+    </svg>
+  );
+}
+
+const platformStepIcons = [
+  UserPlusIcon,
+  ClipboardIcon,
+  BasketIcon,
+  ShieldCheckIcon,
+  TruckIcon,
+] as const;
+
 function BenefitList({
   items,
   tone = "light",
@@ -486,58 +576,93 @@ export default function AboutPage() {
 
       <section
         aria-labelledby="platform-steps-heading"
-        className="border-b border-border bg-background"
+        className="relative overflow-hidden border-b border-border bg-background"
       >
-        <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-          <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
-              <span
-                aria-hidden="true"
-                className="size-1.5 rounded-full bg-brand-gold"
-              />
-              How it works
-            </p>
-            <h2
-              id="platform-steps-heading"
-              className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
-            >
-              How the KrishiHaat platform works
-            </h2>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">
-              From registration to delivery, every step is designed to keep
-              buyers and farmer groups on the same page.
-            </p>
-          </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-20 size-80 rounded-full bg-secondary/50 blur-3xl"
+        />
+        <div className="relative mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="grid gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+            <div className="lg:self-start">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase sm:text-xs">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-brand-gold"
+                />
+                How it works
+              </p>
+              <h2
+                id="platform-steps-heading"
+                className="mt-5 font-heading text-3xl leading-tight font-semibold tracking-tight text-primary sm:text-4xl"
+              >
+                How the KrishiHaat platform works
+              </h2>
+              <p className="mt-3 max-w-md text-base leading-7 text-muted-foreground">
+                From registration to delivery, every step is designed to keep
+                buyers and farmer groups on the same page.
+              </p>
 
-          <ol className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
-            {platformSteps.map((step) => (
-              <li key={step.number} className="h-full">
-                <div className="card-surface group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-md">
-                  <div
-                    aria-hidden="true"
-                    className="accent-rule pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-40 transition-opacity duration-300 group-hover:opacity-100"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-base font-semibold text-primary-foreground shadow-xs transition-colors duration-300 group-hover:bg-brand-gold group-hover:text-brand-gold-foreground"
-                    >
-                      {step.number}
-                    </span>
-                    <span className="text-[0.6rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                      Step {step.number}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-heading text-lg leading-snug font-semibold tracking-tight text-foreground">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {step.description}
+              <div className="mt-8 flex items-center gap-3 rounded-2xl border border-primary/15 bg-card/75 p-4 shadow-xs backdrop-blur-sm">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"
+                >
+                  <LeafIcon className="size-5" />
+                </span>
+                <div>
+                  <p className="text-[0.62rem] font-semibold tracking-[0.16em] text-primary uppercase">
+                    A clear 5-step journey
+                  </p>
+                  <p className="mt-1.5 text-sm leading-5 font-semibold text-foreground">
+                    From verified farm group to your home
                   </p>
                 </div>
-              </li>
-            ))}
-          </ol>
+              </div>
+            </div>
+
+            <ol>
+              {platformSteps.map((step, index) => {
+                const StepIcon = platformStepIcons[index];
+
+                return (
+                  <li
+                    key={step.number}
+                    className="group relative flex gap-5 pb-9 last:pb-0 sm:gap-6"
+                  >
+                    {index < platformSteps.length - 1 ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-12 bottom-0 left-6 w-px bg-gradient-to-b from-primary/35 via-brand-gold/55 to-border"
+                      />
+                    ) : null}
+
+                    <div className="relative z-10 flex size-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-card text-primary shadow-md shadow-primary/10 ring-4 ring-background transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-brand-gold/45 group-hover:bg-primary group-hover:text-primary-foreground">
+                      <StepIcon className="size-5" />
+                    </div>
+
+                    <div className="min-w-0 pt-0.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-heading text-sm font-semibold text-brand-gold">
+                          Step {step.number}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-px flex-1 bg-gradient-to-r from-brand-gold/40 to-transparent"
+                        />
+                      </div>
+                      <h3 className="mt-1.5 font-heading text-xl leading-snug font-semibold tracking-tight text-foreground">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
+                        {step.description}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </section>
 
