@@ -146,15 +146,18 @@ export default async function BatchesPage({ searchParams }: BatchesPageProps) {
 
   return (
     <main>
-      <section className="surface-hero relative overflow-hidden border-b border-border bg-background">
+      <section className="surface-page-hero relative overflow-hidden border-b border-border/80">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-secondary/60 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-24 -right-16 size-64 rounded-full bg-brand-gold/15 blur-3xl"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="hero-dot-grid absolute inset-0 opacity-45" />
+          <div className="absolute -top-32 -left-24 size-[28rem] rounded-full border border-primary/10" />
+          <div className="absolute -top-16 -left-10 size-[20rem] rounded-full border border-primary/[0.06]" />
+          <div className="absolute top-1/2 -right-28 size-[30rem] -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl" />
+          <div className="absolute -bottom-40 left-[26%] h-72 w-[32rem] rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute -top-16 -right-20 hidden size-[30rem] rounded-full border border-brand-gold/20 lg:block" />
+        </div>
 
         <div className="relative mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-16 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.82fr)] lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-20">
           <div>

@@ -91,13 +91,25 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="surface-hero relative overflow-hidden border-b border-border bg-background"
+      className="surface-home-hero relative overflow-hidden border-b border-border/80"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="hero-dot-grid absolute inset-0 opacity-55" />
+        <div className="absolute -top-36 -left-28 size-[30rem] rounded-full border border-primary/10" />
+        <div className="absolute -top-24 -left-14 size-[22rem] rounded-full border border-primary/[0.06]" />
+        <div className="absolute top-1/2 -right-32 size-[30rem] -translate-y-1/2 rounded-full bg-brand-gold/15 blur-3xl" />
+        <div className="absolute -bottom-40 left-[26%] h-72 w-[34rem] rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -top-20 -right-24 hidden size-[32rem] rounded-full border border-brand-gold/20 lg:block" />
+      </div>
+
       <motion.div
         variants={containerVariants}
         initial={reduceMotion ? false : "hidden"}
         animate="show"
-        className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24 xl:gap-16 xl:pt-20 xl:pb-28"
+        className="relative mx-auto grid w-full max-w-(--container-page) gap-10 px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24 xl:gap-16 xl:pt-20 xl:pb-28"
       >
         <div>
           <motion.p

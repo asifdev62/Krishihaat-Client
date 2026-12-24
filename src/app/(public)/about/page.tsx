@@ -299,9 +299,21 @@ export default function AboutPage() {
     <main className="overflow-hidden">
       <section
         aria-labelledby="about-hero-heading"
-        className="surface-hero relative overflow-hidden border-b border-border"
+        className="surface-page-hero relative overflow-hidden border-b border-border/80"
       >
-        <div className="mx-auto grid w-full max-w-(--container-page) gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24"
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="hero-dot-grid absolute inset-0 opacity-45" />
+          <div className="absolute -top-36 -left-28 size-[30rem] rounded-full border border-primary/10" />
+          <div className="absolute -top-20 -left-12 size-[22rem] rounded-full border border-primary/[0.06]" />
+          <div className="absolute top-1/2 -right-24 size-[28rem] -translate-y-1/2 rounded-full bg-brand-gold/12 blur-3xl" />
+          <div className="absolute -bottom-44 left-[30%] h-72 w-[32rem] rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute -top-20 -right-24 hidden size-[30rem] rounded-full border border-brand-gold/20 lg:block" />
+        </div>
+
+        <div className="relative mx-auto grid w-full max-w-(--container-page) gap-12 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 sm:pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:px-8 lg:pt-16 lg:pb-24"
         >
           <div className="relative z-10">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-[0.68rem] font-semibold tracking-[0.16em] text-primary uppercase shadow-xs sm:text-xs">

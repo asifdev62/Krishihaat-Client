@@ -145,6 +145,72 @@
       );
   }
 
+  .surface-home-hero {
+    background-color: #fbf8ef;
+    background-image:
+      radial-gradient(
+        62rem 34rem at 6% -12%,
+        rgba(214, 230, 216, 0.95) 0%,
+        rgba(228, 236, 227, 0.52) 36%,
+        transparent 72%
+      ),
+      radial-gradient(
+        48rem 30rem at 97% -4%,
+        rgba(243, 233, 210, 0.98) 0%,
+        rgba(243, 233, 210, 0.46) 40%,
+        transparent 74%
+      ),
+      radial-gradient(
+        34rem 26rem at 54% 112%,
+        rgba(199, 154, 59, 0.14) 0%,
+        transparent 72%
+      ),
+      linear-gradient(135deg, #fbf8ef 0%, #f8f4e8 48%, #f1f5eb 100%);
+  }
+
+  .surface-page-hero {
+    background-color: #fbf8ef;
+    background-image:
+      radial-gradient(
+        58rem 32rem at 4% -10%,
+        rgba(214, 230, 216, 0.92) 0%,
+        rgba(228, 236, 227, 0.5) 36%,
+        transparent 72%
+      ),
+      radial-gradient(
+        46rem 28rem at 94% -6%,
+        rgba(243, 233, 210, 0.95) 0%,
+        rgba(243, 233, 210, 0.42) 38%,
+        transparent 72%
+      ),
+      radial-gradient(
+        30rem 22rem at 52% 114%,
+        rgba(31, 81, 55, 0.08) 0%,
+        transparent 72%
+      ),
+      linear-gradient(140deg, #fbf8ef 0%, #f7f4e8 52%, #f2f6ec 100%);
+  }
+
+  .hero-dot-grid {
+    background-image: radial-gradient(
+      rgba(31, 81, 55, 0.14) 1px,
+      transparent 1.1px
+    );
+    background-size: 24px 24px;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.85) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      transparent 84%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.85) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      transparent 84%
+    );
+  }
+
   .surface-dashboard {
     background-color: #f6f2e7;
     background-image:
