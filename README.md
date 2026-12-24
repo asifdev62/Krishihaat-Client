@@ -24,7 +24,8 @@ KrishiHaat is a farm-to-home harvest pre-order marketplace for Bangladesh. This 
 10. [Environment Variables](#environment-variables-frontend)
 11. [Available Scripts](#available-scripts)
 12. [Testing and Verification](#testing-and-verification)
-13. [Current Limitations and Planned Improvements](#current-limitations-and-planned-improvements)
+13. [Production Deployment](#production-deployment)
+14. [Current Limitations and Planned Improvements](#current-limitations-and-planned-improvements)
 
 ---
 
@@ -246,7 +247,7 @@ KrishiHaat uses an SSLCommerz checkout flow configured through the backend. The 
 
 ### Sandbox Configuration Notes
 
-- Backend `SSLCOMMERZ_IS_SANDBOX` defaults to sandbox mode (`true`) when unset. For production, set it to `false` and configure HTTPS callback URLs.
+- Backend `SSLCOMMERZ_IS_SANDBOX` defaults to sandbox mode (`true`) when unset. Keep it set to `true` for this project; do not switch SSLCommerz to Live mode. In production, configure the three callback URLs as public HTTPS URLs on the deployed backend origin: `/api/payments/success`, `/api/payments/fail`, and `/api/payments/cancel`.
 - Required backend credentials and callback URLs are documented in the backend repository README. Never place SSLCommerz credentials in this frontend or in `NEXT_PUBLIC_*` variables.
 - An end-to-end sandbox checkout requires valid sandbox store credentials, a backend reachable at the configured callback URLs, and a frontend origin allowed by backend CORS (`CLIENT_URL`).
 - Automated payment tests in the repositories mock SSLCommerz. A live sandbox checkout is not performed or asserted by the automated test suite.
@@ -493,6 +494,32 @@ npm test
 ```
 
 Run `npm run build` as a production build check. Dedicated integration testing of the full buyer/operator/admin journey requires a running backend, MongoDB database, and configured environment variables.
+
+---
+
+## Production Deployment
+
+Deploy the frontend to a Next.js-compatible Node host or run the production server with `npm start`. The repository does not include a provider-specific hosting configuration file; configure production environment variables in the hosting dashboard.
+
+1. Set all required frontend environment variables in the hosting platform **before building**:
+   - `NEXT_PUBLIC_API_URL`: deployed backend HTTPS origin.
+   - `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`: deployed frontend HTTPS origin. Use the same public origin for both; `BETTER_AUTH_URL` must match the backend repository's value.
+   - `MONGODB_URL`: the same shared MongoDB database used by the backend.
+   - `BETTER_AUTH_SECRET`: a strong production secret. Never expose it through `NEXT_PUBLIC_*`.
+   - `BETTER_AUTH_TRUSTED_ORIGINS` (optional): comma-separated additional production frontend origins, such as a `www` or custom domain. The primary `BETTER_AUTH_URL`/`NEXT_PUBLIC_SITE_URL` origin is trusted automatically.
+   - Optional Google OAuth and Cloudinary variables only when those features are configured.
+2. Build and start the production server:
+   ```bash
+   npm ci
+   npm run build
+   npm start
+   ```
+   `NEXT_PUBLIC_*` values are inlined during `npm run build`; changing them later requires a rebuild. Do not deploy local `.next` output built with `.env.local` development values.
+3. Verify the deployment wiring:
+   - The backend's `CLIENT_URL` includes the deployed frontend origin and the backend's `BETTER_AUTH_URL` matches this frontend origin so JWKS retrieval from `${BETTER_AUTH_URL}/api/auth/jwks` succeeds.
+   - The backend's `SSLCOMMERZ_SUCCESS_URL`, `SSLCOMMERZ_FAIL_URL`, and `SSLCOMMERZ_CANCEL_URL` point to the deployed backend HTTPS origin (not localhost). Keep backend `SSLCOMMERZ_IS_SANDBOX=true` for Sandbox mode.
+   - Reloading a protected route such as `/dashboard/user/orders` while signed in stays on the route: `AuthGuard` waits for BetterAuth's pending session check before redirecting. Signed-out reloads redirect to `/sign-in`.
+4. Before final submission, replace the placeholder live URL, demo credentials, and screenshot paths in [Live Application and Screenshots](#live-application-and-screenshots) with the real deployed values and accounts. Do not commit real credentials or secrets.
 
 ---
 

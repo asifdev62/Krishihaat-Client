@@ -78,6 +78,52 @@ function UserIcon({ className }: { className?: string }) {
   );
 }
 
+function ChevronDownIcon({
+  open,
+  className,
+}: {
+  open: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={cn(
+        "transition-transform duration-200",
+        open && "rotate-180",
+        className
+      )}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
 function DashboardIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -131,6 +177,7 @@ function LoadingSpinner() {
 type AccountMenuProps = {
   user: AuthUser;
   idPrefix: string;
+  compact?: boolean;
   isSigningOut: boolean;
   signOutError: string | null;
   onSignOut: () => Promise<void>;
@@ -140,6 +187,7 @@ type AccountMenuProps = {
 function AccountMenu({
   user,
   idPrefix,
+  compact = false,
   isSigningOut,
   signOutError,
   onSignOut,
@@ -255,29 +303,57 @@ function AccountMenu({
         aria-expanded={isOpen}
         aria-controls={menuId}
         aria-label={isSigningOut ? "Signing out" : "Account menu"}
+        title="Open account menu"
         disabled={isSigningOut}
         onClick={() => setIsOpen((open) => !open)}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-primary transition-shadow hover:ring-2 hover:ring-ring/40 disabled:pointer-events-none disabled:opacity-70",
+          "group inline-flex h-10 shrink-0 cursor-pointer items-center rounded-full border border-border bg-card text-left shadow-sm transition-all duration-200 hover:border-primary/30 hover:bg-secondary/60 hover:shadow-md active:scale-[0.98] disabled:pointer-events-none disabled:opacity-70",
+          compact ? "gap-1.5 px-1.5" : "gap-2.5 px-1.5 pr-2.5",
+          isOpen &&
+            "border-primary/35 bg-secondary/70 shadow-md ring-2 ring-primary/15",
           focusRing
         )}
       >
-        {isSigningOut ? (
-          <LoadingSpinner />
-        ) : showImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={user.image ?? ""}
-            alt=""
-            referrerPolicy="no-referrer"
-            draggable={false}
-            onError={() => setFailedImageUrl(user.image ?? null)}
-            className="size-full object-cover"
-          />
-        ) : (
-          <UserIcon className="size-4" />
-        )}
+        <span
+          aria-hidden="true"
+          className="relative inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-primary ring-1 ring-primary/10"
+        >
+          {isSigningOut ? (
+            <LoadingSpinner />
+          ) : showImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={user.image ?? ""}
+              alt=""
+              referrerPolicy="no-referrer"
+              draggable={false}
+              onError={() => setFailedImageUrl(user.image ?? null)}
+              className="size-full object-cover"
+            />
+          ) : (
+            <UserIcon className="size-3.5" />
+          )}
+        </span>
+
+        {!compact ? (
+          <span className="flex min-w-0 flex-col">
+            <span className="max-w-32 truncate text-sm leading-tight font-semibold text-foreground">
+              {user.name || "KrishiHaat user"}
+            </span>
+            <span className="mt-0.5 text-[0.625rem] leading-none font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              {ROLE_LABELS[user.role]}
+            </span>
+          </span>
+        ) : null}
+
+        <ChevronDownIcon
+          open={isOpen}
+          className={cn(
+            "shrink-0 text-muted-foreground transition-colors group-hover:text-primary",
+            compact ? "size-3.5" : "size-4"
+          )}
+        />
       </button>
 
       {isOpen && !isSigningOut ? (
@@ -287,67 +363,106 @@ function AccountMenu({
           role="menu"
           aria-label="Account menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute top-full right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-1.5 shadow-lg ring-1 ring-foreground/5"
+          className="absolute top-full right-0 z-50 mt-2.5 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xl shadow-foreground/10 ring-1 ring-foreground/5"
         >
-          <div className="px-3 py-2.5">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {user.name || "KrishiHaat user"}
-            </p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
-            <span className="mt-1.5 inline-flex h-5 items-center rounded-full border border-border bg-secondary px-2 text-[0.65rem] font-semibold tracking-wide text-secondary-foreground uppercase">
+          <div className="border-b border-border/70 bg-gradient-to-br from-secondary/80 via-card to-accent/45 px-4 py-4">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-card text-primary shadow-sm ring-1 ring-primary/10"
+              >
+                {showImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.image ?? ""}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    onError={() => setFailedImageUrl(user.image ?? null)}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <UserIcon className="size-5" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {user.name || "KrishiHaat user"}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <span className="mt-3 inline-flex h-5 items-center gap-1.5 rounded-full border border-primary/15 bg-card/80 px-2.5 text-[0.65rem] font-semibold tracking-[0.08em] text-primary uppercase shadow-xs">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-primary"
+              />
               {ROLE_LABELS[user.role]}
             </span>
           </div>
 
-          <div role="separator" className="my-1 h-px bg-border" />
-
-          <Link
-            href={getRoleDashboardPath(user.role)}
-            role="menuitem"
-            onClick={() => {
-              setIsOpen(false);
-              onNavigate?.();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-          >
-            <DashboardIcon className="size-4 shrink-0" />
-            <span>Dashboard</span>
-          </Link>
-
-          <Link
-            href="/dashboard/profile"
-            role="menuitem"
-            onClick={() => {
-              setIsOpen(false);
-              onNavigate?.();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-          >
-            <UserIcon className="size-4 shrink-0" />
-            <span>My Profile</span>
-          </Link>
-
-          <button
-            type="button"
-            role="menuitem"
-            disabled={isSigningOut}
-            onClick={handleSignOutClick}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-          >
-            <SignOutIcon className="size-4 shrink-0" />
-            <span>Sign Out</span>
-          </button>
-
-          {signOutError ? (
-            <p
-              role="alert"
-              className="mx-1 mt-1.5 mb-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive"
+          <div className="space-y-1 p-2">
+            <Link
+              href={getRoleDashboardPath(user.role)}
+              role="menuitem"
+              onClick={() => {
+                setIsOpen(false);
+                onNavigate?.();
+              }}
+              className="group/item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 hover:text-primary focus-visible:bg-secondary/70 focus-visible:text-primary focus-visible:outline-none"
             >
-              {signOutError}
-            </p>
-          ) : null}
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background text-primary shadow-xs transition-colors group-hover/item:border-primary/20 group-hover/item:bg-secondary">
+                <DashboardIcon className="size-4 shrink-0" />
+              </span>
+              <span className="flex-1">Dashboard</span>
+              <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-200 group-hover/item:translate-x-0.5 group-hover/item:text-primary" />
+            </Link>
+
+            <Link
+              href="/dashboard/profile"
+              role="menuitem"
+              onClick={() => {
+                setIsOpen(false);
+                onNavigate?.();
+              }}
+              className="group/item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:bg-secondary/70 hover:text-primary focus-visible:bg-secondary/70 focus-visible:text-primary focus-visible:outline-none"
+            >
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background text-primary shadow-xs transition-colors group-hover/item:border-primary/20 group-hover/item:bg-secondary">
+                <UserIcon className="size-4 shrink-0" />
+              </span>
+              <span className="flex-1">My Profile</span>
+              <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-200 group-hover/item:translate-x-0.5 group-hover/item:text-primary" />
+            </Link>
+
+            <div
+              role="separator"
+              className="mx-2 my-1.5 h-px bg-border/70"
+            />
+
+            <button
+              type="button"
+              role="menuitem"
+              disabled={isSigningOut}
+              onClick={handleSignOutClick}
+              className="group/item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60"
+            >
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/5 text-destructive transition-colors group-hover/item:border-destructive/30 group-hover/item:bg-destructive/10">
+                <SignOutIcon className="size-4 shrink-0" />
+              </span>
+              <span>Sign Out</span>
+            </button>
+
+            {signOutError ? (
+              <p
+                role="alert"
+                className="mx-1 mt-1.5 mb-1 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive"
+              >
+                {signOutError}
+              </p>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -514,6 +629,7 @@ export function Navbar() {
             <AccountMenu
               user={user}
               idPrefix="mobile"
+              compact
               isSigningOut={isSigningOut}
               signOutError={signOutError}
               onSignOut={handleSignOut}
