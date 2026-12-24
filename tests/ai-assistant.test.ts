@@ -252,6 +252,26 @@ test("mapAiAssistantError maps auth, role, rate-limit, validation, network and s
   assert.equal(server.retryable, true);
   assert.match(server.message, /temporarily unavailable/i);
 
+  const missingKey = mapAiAssistantError(
+    new ApiClientError(
+      "The AI assistant is not configured right now. Please try again later.",
+      { status: 503, code: "AI_MISSING_API_KEY" }
+    )
+  );
+  assert.equal(missingKey.title, "Assistant not configured");
+  assert.equal(missingKey.retryable, false);
+  assert.match(missingKey.message, /not configured right now/i);
+
+  const configurationError = mapAiAssistantError(
+    new ApiClientError(
+      "The AI assistant is not configured correctly right now. Please try again later.",
+      { status: 503, code: "AI_CONFIGURATION_ERROR" }
+    )
+  );
+  assert.equal(configurationError.title, "Assistant not configured");
+  assert.equal(configurationError.retryable, false);
+  assert.match(configurationError.message, /not configured correctly/i);
+
   const unknown = mapAiAssistantError(new Error("Unexpected"));
   assert.equal(unknown.retryable, true);
   assert.match(unknown.message, /couldn't answer/i);

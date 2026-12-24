@@ -6,6 +6,11 @@ export const AI_ASSISTANT_HISTORY_LIMIT = 10;
 export const AI_ASSISTANT_MAX_HISTORY_ITEM_LENGTH = 2_000;
 export const AI_ASSISTANT_MAX_HISTORY_TOTAL_LENGTH = 6_000;
 
+const AI_CONFIGURATION_ERROR_CODES = new Set([
+  "AI_MISSING_API_KEY",
+  "AI_CONFIGURATION_ERROR",
+]);
+
 export type AiChatRole = "user" | "assistant";
 
 export type AiChatMessage = {
@@ -214,6 +219,17 @@ export function mapAiAssistantError(error: unknown): AiAssistantErrorInfo {
     }
 
     if (error.status >= 500) {
+      if (error.code && AI_CONFIGURATION_ERROR_CODES.has(error.code)) {
+        return {
+          title: "Assistant not configured",
+          message:
+            error.message ||
+            "The Harvest Assistant is not configured right now. Please try again later.",
+          retryable: false,
+          requiresSignIn: false,
+        };
+      }
+
       return {
         title: "Assistant temporarily unavailable",
         message:
