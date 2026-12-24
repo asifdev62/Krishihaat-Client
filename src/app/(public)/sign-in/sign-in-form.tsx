@@ -6,17 +6,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
 import { AuthLoadingScreen } from "@/components/auth/auth-loading";
+import { AuthHeader, AuthShell } from "@/components/auth/auth-shell";
+import {
+  CircleAlertIcon,
+  LockIcon,
+  MailIcon,
+} from "@/components/auth/auth-icons";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth-client";
 import {
@@ -42,33 +41,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-function BrandMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-        className="size-5"
-      >
-        <path
-          d="M20.5 3.5C12.8 4 7.4 7.4 6.2 13.3c-.4 2.1.2 3.9 1.4 5.1 1.3 1.3 3.1 1.8 5.1 1.2 6.2-1.6 8.6-7.3 7.8-16.1Z"
-          fill="currentColor"
-        />
-        <path
-          d="M5 20c2.8-4.3 6.6-7.2 11.5-9.3"
-          stroke="var(--primary)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
-  );
-}
+const fieldClass =
+  "h-9 rounded-xl bg-background/80 pl-9 pr-3 text-sm shadow-xs transition-all";
+
+const labelClass =
+  "mb-1 block text-[0.8125rem] font-semibold text-foreground";
 
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -93,7 +70,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p id={id} className="mt-1.5 text-sm text-destructive">
+    <p id={id} className="mt-1 text-xs text-destructive">
       {message}
     </p>
   );
@@ -230,181 +207,172 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
   }
 
   return (
-    <main className="bg-background">
-      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <Card className="w-full max-w-lg gap-0 rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0">
-          <CardHeader className="items-center justify-items-center gap-2 border-b border-border px-6 py-6 text-center sm:px-8">
-            <div className="mb-2 flex items-center justify-center gap-2.5">
-              <BrandMark />
-              <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
-                KrishiHaat
-              </span>
-            </div>
-            <CardTitle className="font-heading text-2xl font-semibold tracking-tight text-primary sm:text-3xl">
-              Sign in to your account
-            </CardTitle>
-            <CardDescription className="text-sm leading-6 text-muted-foreground">
-              Enter your email and password to continue.
-            </CardDescription>
-          </CardHeader>
+    <AuthShell>
+      <AuthHeader
+        title="Sign in to your account"
+        description="Enter your email and password to continue."
+      />
 
-          <CardContent className="px-6 py-6 sm:px-8">
-            <form
-              noValidate
-              onSubmit={handleSubmit}
-              className="space-y-5"
-              aria-busy={isSubmitting || isGoogleLoading}
+      <CardContent className="px-5 py-5 sm:px-6">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="space-y-4"
+          aria-busy={isSubmitting || isGoogleLoading}
+        >
+          {formError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs leading-5 text-destructive"
             >
-              {formError ? (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
-                >
-                  {formError}
-                </div>
-              ) : null}
+              <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          ) : null}
 
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Email address
-                </label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    clearError("email");
-                  }}
-                  disabled={isSubmitting || isGoogleLoading}
-                  placeholder="you@example.com"
-                  aria-invalid={Boolean(errors.email) || undefined}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  className="h-10 px-3"
-                />
-                <FieldError id="email-error" message={errors.email} />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-sm font-semibold text-foreground"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value);
-                      clearError("password");
-                    }}
-                    disabled={isSubmitting || isGoogleLoading}
-                    placeholder="Enter your password"
-                    aria-invalid={Boolean(errors.password) || undefined}
-                    aria-describedby={
-                      errors.password ? "password-error" : undefined
-                    }
-                    className="h-10 px-3 pr-16"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    aria-controls="password"
-                    aria-pressed={showPassword}
-                    className={cn(
-                      "absolute top-1/2 right-2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                      focusRing
-                    )}
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-                <FieldError id="password-error" message={errors.password} />
-              </div>
-
-              <Button
-                type="submit"
-                size="lg"
+          <div>
+            <label htmlFor="email" className={labelClass}>
+              Email address
+            </label>
+            <div className="relative">
+              <MailIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearError("email");
+                }}
                 disabled={isSubmitting || isGoogleLoading}
-                className={cn("h-11 w-full px-5 text-base", focusRing)}
-              >
-                {isSubmitting ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-                    />
-                    Signing in...
-                  </>
-                ) : (
-                  "Sign in"
-                )}
-              </Button>
+                placeholder="you@example.com"
+                aria-invalid={Boolean(errors.email) || undefined}
+                aria-describedby={errors.email ? "email-error" : undefined}
+                className={fieldClass}
+              />
+            </div>
+            <FieldError id="email-error" message={errors.email} />
+          </div>
 
-              <div className="flex items-center gap-3" aria-hidden="true">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  or
-                </span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-
-              <Button
+          <div>
+            <label htmlFor="password" className={labelClass}>
+              Password
+            </label>
+            <div className="relative">
+              <LockIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  clearError("password");
+                }}
+                disabled={isSubmitting || isGoogleLoading}
+                placeholder="Enter your password"
+                aria-invalid={Boolean(errors.password) || undefined}
+                aria-describedby={
+                  errors.password ? "password-error" : undefined
+                }
+                className={cn(fieldClass, "pr-14")}
+              />
+              <button
                 type="button"
-                variant="outline"
-                size="lg"
-                disabled={isSubmitting || isGoogleLoading}
-                onClick={() => void handleGoogleSignIn()}
-                className={cn("h-11 w-full px-5 text-base", focusRing)}
-              >
-                {isGoogleLoading ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
-                    />
-                    Redirecting to Google...
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon />
-                    Continue with Google
-                  </>
-                )}
-              </Button>
-            </form>
-          </CardContent>
-
-          <CardFooter className="justify-center border-t border-border bg-muted/50 px-6 py-4 text-sm text-muted-foreground">
-            <span>
-              Don&apos;t have an account?{" "}
-              <Link
-                href={signUpHref}
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-controls="password"
+                aria-pressed={showPassword}
                 className={cn(
-                  "font-semibold text-primary underline-offset-4 hover:underline",
+                  "absolute top-1/2 right-1.5 -translate-y-1/2 rounded-lg px-2 py-1 text-[0.7rem] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                   focusRing
                 )}
               >
-                Sign up
-              </Link>
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            <FieldError id="password-error" message={errors.password} />
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting || isGoogleLoading}
+            className={cn(
+              "h-10 w-full rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/20",
+              focusRing
+            )}
+          >
+            {isSubmitting ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                />
+                Signing in...
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </Button>
+
+          <div className="flex items-center gap-2.5" aria-hidden="true">
+            <span className="h-px flex-1 bg-border/80" />
+            <span className="text-[0.65rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              or
             </span>
-          </CardFooter>
-        </Card>
-      </div>
-    </main>
+            <span className="h-px flex-1 bg-border/80" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={isSubmitting || isGoogleLoading}
+            onClick={() => void handleGoogleSignIn()}
+            className={cn(
+              "h-10 w-full rounded-xl border-border/80 bg-background/70 px-4 text-sm font-semibold",
+              focusRing
+            )}
+          >
+            {isGoogleLoading ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="size-4 animate-spin rounded-full border-2 border-border border-t-primary"
+                />
+                Redirecting to Google...
+              </>
+            ) : (
+              <>
+                <GoogleIcon />
+                Continue with Google
+              </>
+            )}
+          </Button>
+        </form>
+      </CardContent>
+
+      <CardFooter className="justify-center border-t border-border/70 bg-muted/35 px-5 py-3 text-xs text-muted-foreground">
+        <span>
+          Don&apos;t have an account?{" "}
+          <Link
+            href={signUpHref}
+            className={cn(
+              "font-semibold text-primary underline-offset-4 hover:text-primary/80 hover:underline",
+              focusRing
+            )}
+          >
+            Sign up
+          </Link>
+        </span>
+      </CardFooter>
+    </AuthShell>
   );
 }
