@@ -16,6 +16,7 @@ import { getRoleDashboardPath, ROLE_LABELS } from "@/lib/auth-roles";
 const navItems = [
   { label: "Home", href: "/" },
   { label: "Harvest Batches", href: "/batches" },
+  { label: "AI Assistant", href: "/ai-assistant" },
   { label: "About", href: "/about" },
 ] as const;
 
