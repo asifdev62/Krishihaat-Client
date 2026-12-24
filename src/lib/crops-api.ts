@@ -16,6 +16,7 @@ export type CropOption = {
   _id: string;
   name: string;
   category: string;
+  season: string;
   image: string;
   isActive: boolean;
 };

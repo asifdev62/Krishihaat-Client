@@ -132,6 +132,9 @@ function CropCard({ crop }: { crop: CropOption }) {
           <CardTitle className="mt-1.5 font-heading text-xl leading-snug font-semibold tracking-tight text-primary">
             {crop.name}
           </CardTitle>
+          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+            {crop.season ? `Season: ${crop.season}` : "Season: Not specified"}
+          </p>
           <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-semibold text-primary">
             Explore harvests
             <ArrowIcon className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />

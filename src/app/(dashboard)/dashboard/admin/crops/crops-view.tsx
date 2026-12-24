@@ -384,9 +384,6 @@ function CropsContent({
                         <p className="font-semibold text-foreground">
                           {crop.name}
                         </p>
-                        <p className="mt-0.5 font-mono text-xs break-all text-muted-foreground">
-                          {crop.slug || "No slug"}
-                        </p>
                       </div>
                     </div>
                   </td>
@@ -394,9 +391,7 @@ function CropsContent({
                     {crop.category || "-"}
                   </td>
                   <td className="px-5 py-4 text-sm text-muted-foreground">
-                    {crop.seasons.length > 0
-                      ? crop.seasons.join(", ")
-                      : "Not specified"}
+                    {crop.season || "Not specified"}
                   </td>
                   <td className="px-5 py-4">
                     <CropStatusBadge isActive={crop.isActive} />
@@ -423,9 +418,6 @@ function CropsContent({
                       </h2>
                       <CropStatusBadge isActive={crop.isActive} />
                     </div>
-                    <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
-                      {crop.slug || "No slug"}
-                    </p>
                   </div>
                 </div>
 
@@ -443,9 +435,7 @@ function CropsContent({
                       Season
                     </dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      {crop.seasons.length > 0
-                        ? crop.seasons.join(", ")
-                        : "Not specified"}
+                      {crop.season || "Not specified"}
                     </dd>
                   </div>
                 </dl>

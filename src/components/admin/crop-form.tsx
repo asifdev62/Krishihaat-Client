@@ -29,12 +29,9 @@ const focusRing =
 
 const FIELD_IDS: Record<AdminCropFormField, string> = {
   name: "admin-crop-name",
-  slug: "admin-crop-slug",
   category: "admin-crop-category",
-  seasons: "admin-crop-seasons",
+  season: "admin-crop-season",
   image: "admin-crop-image",
-  varieties: "admin-crop-varieties",
-  originDistricts: "admin-crop-origin-districts",
   description: "admin-crop-description",
 };
 
@@ -69,15 +66,10 @@ function mapValidationApiErrorToFields(
   const normalized = message.toLowerCase();
   const fields: AdminCropFormField[] = [];
 
-  if (normalized.includes("slug")) fields.push("slug");
   if (normalized.includes("name")) fields.push("name");
   if (normalized.includes("category")) fields.push("category");
-  if (normalized.includes("season")) fields.push("seasons");
+  if (normalized.includes("season")) fields.push("season");
   if (normalized.includes("image")) fields.push("image");
-  if (normalized.includes("variet")) fields.push("varieties");
-  if (normalized.includes("origin") || normalized.includes("district")) {
-    fields.push("originDistricts");
-  }
   if (normalized.includes("description")) fields.push("description");
 
   return fields;
@@ -102,10 +94,6 @@ export function CropForm({
   const [errors, setErrors] = useState<AdminCropFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const categoryOptions = Array.from(
-    new Set([values.category.trim(), ...CROP_CATEGORIES])
-  ).filter((category) => category.length > 0);
 
   function updateField(field: AdminCropFormField, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -179,7 +167,6 @@ export function CropForm({
           setErrors((previous) => ({
             ...previous,
             ...(normalized.includes("name") ? { name: message } : {}),
-            ...(normalized.includes("slug") ? { slug: message } : {}),
           }));
           setFormError(message);
           toast.error(message);
@@ -271,39 +258,6 @@ export function CropForm({
 
         <div>
           <label
-            htmlFor={FIELD_IDS.slug}
-            className="mb-1.5 block text-sm font-semibold text-foreground"
-          >
-            Slug
-          </label>
-          <Input
-            id={FIELD_IDS.slug}
-            name="slug"
-            type="text"
-            required
-            maxLength={180}
-            autoComplete="off"
-            value={values.slug}
-            onChange={(event) => updateField("slug", event.target.value)}
-            disabled={isSubmitting}
-            placeholder="e.g. himsagar-mango"
-            aria-invalid={Boolean(errors.slug) || undefined}
-            aria-describedby={
-              errors.slug ? "admin-crop-slug-error" : "admin-crop-slug-hint"
-            }
-            className="h-10 px-3 font-mono text-sm"
-          />
-          <p
-            id="admin-crop-slug-hint"
-            className="mt-1.5 text-xs leading-5 text-muted-foreground"
-          >
-            Lowercase letters, numbers and single hyphens only.
-          </p>
-          <FieldError id="admin-crop-slug-error" message={errors.slug} />
-        </div>
-
-        <div>
-          <label
             htmlFor={FIELD_IDS.category}
             className="mb-1.5 block text-sm font-semibold text-foreground"
           >
@@ -323,7 +277,7 @@ export function CropForm({
             className={cn(selectClassName, focusRing)}
           >
             <option value="">Select a category</option>
-            {categoryOptions.map((category) => (
+            {CROP_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {category}
               </option>
@@ -337,35 +291,39 @@ export function CropForm({
 
         <div>
           <label
-            htmlFor={FIELD_IDS.seasons}
+            htmlFor={FIELD_IDS.season}
             className="mb-1.5 block text-sm font-semibold text-foreground"
           >
-            Seasons
+            Season{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
           </label>
           <Input
-            id={FIELD_IDS.seasons}
-            name="seasons"
+            id={FIELD_IDS.season}
+            name="season"
             type="text"
+            maxLength={100}
             autoComplete="off"
-            value={values.seasons}
-            onChange={(event) => updateField("seasons", event.target.value)}
+            value={values.season}
+            onChange={(event) => updateField("season", event.target.value)}
             disabled={isSubmitting}
-            placeholder="e.g. May to July, Summer"
-            aria-invalid={Boolean(errors.seasons) || undefined}
+            placeholder="e.g. May to July"
+            aria-invalid={Boolean(errors.season) || undefined}
             aria-describedby={
-              errors.seasons
-                ? "admin-crop-seasons-error"
-                : "admin-crop-seasons-hint"
+              errors.season
+                ? "admin-crop-season-error"
+                : "admin-crop-season-hint"
             }
             className="h-10 px-3"
           />
           <p
-            id="admin-crop-seasons-hint"
+            id="admin-crop-season-hint"
             className="mt-1.5 text-xs leading-5 text-muted-foreground"
           >
-            Separate multiple seasons with commas.
+            The harvest season as a single string, e.g. May to July.
           </p>
-          <FieldError id="admin-crop-seasons-error" message={errors.seasons} />
+          <FieldError id="admin-crop-season-error" message={errors.season} />
         </div>
 
         <div className="sm:col-span-2">
@@ -373,14 +331,16 @@ export function CropForm({
             htmlFor={FIELD_IDS.image}
             className="mb-1.5 block text-sm font-semibold text-foreground"
           >
-            Image URL
+            Image URL{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
           </label>
           <Input
             id={FIELD_IDS.image}
             name="image"
             type="url"
             inputMode="url"
-            required
             maxLength={2048}
             autoComplete="off"
             value={values.image}
@@ -394,86 +354,6 @@ export function CropForm({
             className="h-10 px-3"
           />
           <FieldError id="admin-crop-image-error" message={errors.image} />
-        </div>
-
-        <div>
-          <label
-            htmlFor={FIELD_IDS.varieties}
-            className="mb-1.5 block text-sm font-semibold text-foreground"
-          >
-            Varieties{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
-          </label>
-          <Input
-            id={FIELD_IDS.varieties}
-            name="varieties"
-            type="text"
-            autoComplete="off"
-            value={values.varieties}
-            onChange={(event) => updateField("varieties", event.target.value)}
-            disabled={isSubmitting}
-            placeholder="e.g. Himsagar, Langra"
-            aria-invalid={Boolean(errors.varieties) || undefined}
-            aria-describedby={
-              errors.varieties
-                ? "admin-crop-varieties-error"
-                : "admin-crop-varieties-hint"
-            }
-            className="h-10 px-3"
-          />
-          <p
-            id="admin-crop-varieties-hint"
-            className="mt-1.5 text-xs leading-5 text-muted-foreground"
-          >
-            Separate multiple varieties with commas.
-          </p>
-          <FieldError
-            id="admin-crop-varieties-error"
-            message={errors.varieties}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor={FIELD_IDS.originDistricts}
-            className="mb-1.5 block text-sm font-semibold text-foreground"
-          >
-            Origin districts{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
-          </label>
-          <Input
-            id={FIELD_IDS.originDistricts}
-            name="originDistricts"
-            type="text"
-            autoComplete="off"
-            value={values.originDistricts}
-            onChange={(event) =>
-              updateField("originDistricts", event.target.value)
-            }
-            disabled={isSubmitting}
-            placeholder="e.g. Rajshahi, Chapainawabganj"
-            aria-invalid={Boolean(errors.originDistricts) || undefined}
-            aria-describedby={
-              errors.originDistricts
-                ? "admin-crop-origin-districts-error"
-                : "admin-crop-origin-districts-hint"
-            }
-            className="h-10 px-3"
-          />
-          <p
-            id="admin-crop-origin-districts-hint"
-            className="mt-1.5 text-xs leading-5 text-muted-foreground"
-          >
-            Separate multiple districts with commas.
-          </p>
-          <FieldError
-            id="admin-crop-origin-districts-error"
-            message={errors.originDistricts}
-          />
         </div>
 
         <div className="sm:col-span-2">

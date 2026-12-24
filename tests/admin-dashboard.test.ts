@@ -7,13 +7,13 @@ import {
   filterAdminUsersByRole,
   formatAdminDate,
   getAdminBatchSoldKg,
+  isAdminCropCategory,
   mapAdminActionError,
   normalizeAdminBatch,
   normalizeAdminCrop,
   normalizeAdminPaymentsListing,
   normalizeAdminStats,
   normalizeAdminUser,
-  parseAdminCropList,
   toAdminCropFormValues,
   toCreateCropPayload,
   toUpdateCropPayload,
@@ -23,6 +23,7 @@ import {
   type AdminPayment,
   type AdminUser,
 } from "@/lib/admin-dashboard";
+import { CROP_CATEGORIES } from "@/lib/batches";
 import {
   ROLE_DASHBOARD_PATHS,
   isUserRole,
@@ -33,16 +34,12 @@ function buildCrop(overrides: Partial<AdminCrop> = {}): AdminCrop {
   return {
     _id: "crop-1",
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
-    varieties: ["Himsagar"],
-    originDistricts: ["Rajshahi"],
-    seasons: ["May to July"],
+    season: "May to July",
     image: "https://example.com/mango.jpg",
     description: "Sweet mangoes from Rajshahi.",
     isActive: true,
     createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-02T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -101,26 +98,30 @@ test("normalizeAdminCrop keeps the full crop contract and rejects malformed payl
   const crop = normalizeAdminCrop({
     _id: "crop-1",
     name: "  Himsagar Mango  ",
-    slug: " himsagar-mango ",
     category: " Fruit ",
-    varieties: ["Himsagar", "  ", 42, " Langra "],
-    originDistricts: ["Rajshahi"],
-    seasons: ["May to July", "Summer"],
+    season: "  May to July  ",
     image: "https://example.com/mango.jpg",
     description: "  Sweet mangoes.  ",
     isActive: true,
     createdAt: "2026-01-01T00:00:00.000Z",
+    slug: "legacy-slug",
+    varieties: ["Himsagar"],
+    originDistricts: ["Rajshahi"],
+    seasons: ["legacy array"],
     updatedAt: "2026-01-02T00:00:00.000Z",
   });
 
   assert.deepEqual(crop, buildCrop({
-    varieties: ["Himsagar", "Langra"],
-    seasons: ["May to July", "Summer"],
     description: "Sweet mangoes.",
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
+    season: "May to July",
   }));
+  assert.equal("slug" in crop, false);
+  assert.equal("varieties" in crop, false);
+  assert.equal("originDistricts" in crop, false);
+  assert.equal("seasons" in crop, false);
+  assert.equal("updatedAt" in crop, false);
 
   assert.throws(
     () => normalizeAdminCrop({ name: "Missing id" }),
@@ -133,25 +134,18 @@ test("crop form validation and payload conversion follow backend constraints", (
   const validValues = {
     ...INITIAL_ADMIN_CROP_FORM_VALUES,
     name: "  Himsagar Mango ",
-    slug: "himsagar-mango",
     category: "Fruit",
-    seasons: "May to July, Summer",
-    varieties: "Himsagar,  Langra ",
-    originDistricts: "Rajshahi, Chapainawabganj",
+    season: " May to July ",
     image: "https://example.com/mango.jpg",
     description: "  Sweet mangoes. ",
   };
 
   assert.deepEqual(validateAdminCropForm(validValues), {});
-  assert.deepEqual(parseAdminCropList("a, , b ,"), ["a", "b"]);
 
   assert.deepEqual(toCreateCropPayload(validValues), {
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
-    seasons: ["May to July", "Summer"],
-    varieties: ["Himsagar", "Langra"],
-    originDistricts: ["Rajshahi", "Chapainawabganj"],
+    season: "May to July",
     image: "https://example.com/mango.jpg",
     description: "Sweet mangoes.",
   });
@@ -162,37 +156,61 @@ test("crop form validation and payload conversion follow backend constraints", (
 
   const formValues = toAdminCropFormValues(
     buildCrop({
-      seasons: ["May to July", "Summer"],
-      varieties: ["Himsagar", "Langra"],
-      originDistricts: ["Rajshahi", "Chapainawabganj"],
+      season: "May to July",
     })
   );
-  assert.equal(formValues.seasons, "May to July, Summer");
-  assert.equal(formValues.varieties, "Himsagar, Langra");
-  assert.equal(formValues.originDistricts, "Rajshahi, Chapainawabganj");
+  assert.equal(formValues.season, "May to July");
 
   const invalid = validateAdminCropForm({
     ...INITIAL_ADMIN_CROP_FORM_VALUES,
     name: "A",
-    slug: "Bad Slug!",
-    category: "",
-    seasons: Array.from({ length: 21 }, (_, index) => `Season ${index + 1}`).join(
-      ", "
-    ),
-    varieties: "x".repeat(121),
-    originDistricts: "d".repeat(81),
+    category: "Fruits",
+    season: "x".repeat(101),
     image: "javascript:alert(1)",
     description: "d".repeat(2001),
   });
 
   assert.match(invalid.name ?? "", /at least 2/i);
-  assert.match(invalid.slug ?? "", /lowercase/i);
-  assert.match(invalid.category ?? "", /required/i);
-  assert.match(invalid.seasons ?? "", /no more than 20/i);
-  assert.match(invalid.varieties ?? "", /120/);
-  assert.match(invalid.originDistricts ?? "", /80/);
+  assert.match(invalid.category ?? "", /one of/i);
+  assert.match(invalid.season ?? "", /100/);
   assert.match(invalid.image ?? "", /HTTP or HTTPS/i);
   assert.match(invalid.description ?? "", /2000/);
+});
+
+test("crop categories match the six exact contract values and options", () => {
+  assert.deepEqual([...CROP_CATEGORIES], [
+    "Fruit",
+    "Vegetable",
+    "Rice & Grain",
+    "Fish",
+    "Honey & Dairy",
+    "Spice",
+  ]);
+
+  for (const category of CROP_CATEGORIES) {
+    assert.equal(isAdminCropCategory(category), true);
+    assert.deepEqual(
+      validateAdminCropForm({
+        ...INITIAL_ADMIN_CROP_FORM_VALUES,
+        name: `${category} Crop`,
+        category,
+        season: "May to July",
+      }),
+      {}
+    );
+  }
+
+  for (const category of ["Fruits", "Vegetables", "Spices", "fruit", "Other"]) {
+    assert.equal(isAdminCropCategory(category), false);
+    assert.match(
+      validateAdminCropForm({
+        ...INITIAL_ADMIN_CROP_FORM_VALUES,
+        name: "Invalid Category Crop",
+        category,
+      }).category ?? "",
+      /one of/i
+    );
+  }
 });
 
 test("role and payment status filters return matching records without mutating input", () => {

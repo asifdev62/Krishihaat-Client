@@ -1,6 +1,10 @@
 import { ApiClientError } from "@/lib/api-client";
 import { isUserRole, type UserRole } from "@/lib/auth-roles";
-import { BATCH_STATUSES, type BatchStatus } from "@/lib/batches";
+import {
+  BATCH_STATUSES,
+  CROP_CATEGORIES,
+  type BatchStatus,
+} from "@/lib/batches";
 import {
   isPaymentRecordStatus,
   type PaymentRecordStatus,
@@ -9,26 +13,19 @@ import {
 export type AdminCrop = {
   _id: string;
   name: string;
-  slug: string;
   category: string;
-  varieties: string[];
-  originDistricts: string[];
-  seasons: string[];
+  season: string;
   image: string;
   description: string;
   isActive: boolean;
   createdAt: string;
-  updatedAt: string;
 };
 
 export type CreateCropPayload = {
   name: string;
-  slug: string;
   category: string;
-  image: string;
-  varieties?: string[];
-  originDistricts?: string[];
-  seasons?: string[];
+  season?: string;
+  image?: string;
   description?: string;
   isActive?: boolean;
 };
@@ -116,23 +113,17 @@ export type AdminActionError = {
 
 export type AdminCropFormValues = {
   name: string;
-  slug: string;
   category: string;
-  seasons: string;
-  varieties: string;
-  originDistricts: string;
+  season: string;
   image: string;
   description: string;
 };
 
 export const ADMIN_CROP_FORM_FIELDS = [
   "name",
-  "slug",
   "category",
-  "seasons",
+  "season",
   "image",
-  "varieties",
-  "originDistricts",
   "description",
 ] as const;
 
@@ -144,16 +135,11 @@ export type AdminCropFormErrors = Partial<
 
 export const INITIAL_ADMIN_CROP_FORM_VALUES: AdminCropFormValues = {
   name: "",
-  slug: "",
   category: "",
-  seasons: "",
-  varieties: "",
-  originDistricts: "",
+  season: "",
   image: "",
   description: "",
 };
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const ADMIN_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -211,17 +197,6 @@ function toIsoDateString(value: unknown): string {
   return "";
 }
 
-function toStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .filter((item): item is string => typeof item === "string")
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
-}
-
 function isHttpOrHttpsUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
@@ -267,16 +242,12 @@ export function normalizeAdminCrop(raw: unknown): AdminCrop {
   return {
     _id: cropId,
     name,
-    slug: asString(raw.slug).trim(),
     category: asString(raw.category).trim(),
-    varieties: toStringArray(raw.varieties),
-    originDistricts: toStringArray(raw.originDistricts),
-    seasons: toStringArray(raw.seasons),
+    season: asString(raw.season).trim(),
     image: asString(raw.image),
     description: asString(raw.description).trim(),
     isActive: raw.isActive === true,
     createdAt: toIsoDateString(raw.createdAt),
-    updatedAt: toIsoDateString(raw.updatedAt),
   };
 }
 
@@ -450,11 +421,8 @@ export function filterAdminPaymentsByStatus(
   return payments.filter((payment) => payment.status === status);
 }
 
-export function parseAdminCropList(value: string): string[] {
-  return value
-    .split(",")
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0);
+export function isAdminCropCategory(value: string): boolean {
+  return (CROP_CATEGORIES as readonly string[]).includes(value.trim());
 }
 
 export function toAdminCropFormValues(
@@ -462,11 +430,8 @@ export function toAdminCropFormValues(
 ): AdminCropFormValues {
   return {
     name: crop.name,
-    slug: crop.slug,
     category: crop.category,
-    seasons: crop.seasons.join(", "),
-    varieties: crop.varieties.join(", "),
-    originDistricts: crop.originDistricts.join(", "),
+    season: crop.season,
     image: crop.image,
     description: crop.description,
   };
@@ -486,55 +451,23 @@ export function validateAdminCropForm(
     errors.name = "Crop name cannot exceed 150 characters.";
   }
 
-  const slug = values.slug.trim();
-  if (!slug) {
-    errors.slug = "Crop slug is required.";
-  } else if (slug.length < 2) {
-    errors.slug = "Crop slug must be at least 2 characters.";
-  } else if (slug.length > 180) {
-    errors.slug = "Crop slug cannot exceed 180 characters.";
-  } else if (!SLUG_PATTERN.test(slug)) {
-    errors.slug =
-      "Slug must contain only lowercase letters, numbers, and single hyphens.";
-  }
-
   const category = values.category.trim();
   if (!category) {
     errors.category = "Crop category is required.";
-  } else if (category.length < 2) {
-    errors.category = "Crop category must be at least 2 characters.";
-  } else if (category.length > 100) {
-    errors.category = "Crop category cannot exceed 100 characters.";
+  } else if (!isAdminCropCategory(category)) {
+    errors.category = `Category must be one of: ${CROP_CATEGORIES.join(", ")}.`;
+  }
+
+  const season = values.season.trim();
+  if (season.length > 100) {
+    errors.season = "Season cannot exceed 100 characters.";
   }
 
   const image = values.image.trim();
-  if (!image) {
-    errors.image = "Image URL is required.";
-  } else if (image.length > 2048) {
+  if (image.length > 2048) {
     errors.image = "Image URL cannot exceed 2048 characters.";
-  } else if (!isHttpOrHttpsUrl(image)) {
+  } else if (image && !isHttpOrHttpsUrl(image)) {
     errors.image = "Enter a valid HTTP or HTTPS image URL.";
-  }
-
-  const seasons = parseAdminCropList(values.seasons);
-  if (seasons.length > 20) {
-    errors.seasons = "Add no more than 20 seasons.";
-  } else if (seasons.some((season) => season.length > 100)) {
-    errors.seasons = "Each season cannot exceed 100 characters.";
-  }
-
-  const varieties = parseAdminCropList(values.varieties);
-  if (varieties.length > 100) {
-    errors.varieties = "Add no more than 100 varieties.";
-  } else if (varieties.some((variety) => variety.length > 120)) {
-    errors.varieties = "Each variety cannot exceed 120 characters.";
-  }
-
-  const originDistricts = parseAdminCropList(values.originDistricts);
-  if (originDistricts.length > 100) {
-    errors.originDistricts = "Add no more than 100 origin districts.";
-  } else if (originDistricts.some((district) => district.length > 80)) {
-    errors.originDistricts = "Each origin district cannot exceed 80 characters.";
   }
 
   const description = values.description.trim();
@@ -550,12 +483,9 @@ export function toCreateCropPayload(
 ): CreateCropPayload {
   return {
     name: values.name.trim(),
-    slug: values.slug.trim(),
     category: values.category.trim(),
+    season: values.season.trim(),
     image: values.image.trim(),
-    seasons: parseAdminCropList(values.seasons),
-    varieties: parseAdminCropList(values.varieties),
-    originDistricts: parseAdminCropList(values.originDistricts),
     description: values.description.trim(),
   };
 }

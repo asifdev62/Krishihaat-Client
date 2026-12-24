@@ -80,16 +80,12 @@ function buildCropPayload(overrides: Record<string, unknown> = {}) {
   return {
     _id: "crop-1",
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
-    varieties: ["Himsagar"],
-    originDistricts: ["Rajshahi", "Chapainawabganj"],
-    seasons: ["May to July"],
+    season: "May to July",
     image: "https://example.com/mango.jpg",
     description: "Sweet mangoes from Rajshahi.",
     isActive: true,
     createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-02T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -147,9 +143,8 @@ test("getAllCrops fetches the full public crop catalogue including inactive crop
         buildCropPayload({
           _id: "crop-2",
           name: "Aromatic Rice",
-          slug: "aromatic-rice",
           category: "Rice & Grain",
-          seasons: ["Winter"],
+          season: "Winter",
           isActive: false,
         }),
       ],
@@ -160,9 +155,9 @@ test("getAllCrops fetches the full public crop catalogue including inactive crop
 
   assert.equal(crops.length, 2);
   assert.equal(crops[0].name, "Himsagar Mango");
-  assert.deepEqual(crops[0].seasons, ["May to July"]);
+  assert.equal(crops[0].season, "May to July");
   assert.equal(crops[1].isActive, false);
-  assert.deepEqual(crops[1].seasons, ["Winter"]);
+  assert.equal(crops[1].season, "Winter");
   assert.equal(capturedRequests.length, 1);
 });
 
@@ -175,11 +170,8 @@ test("crop CRUD helpers send authenticated backend payloads and normalize respon
       assert.equal(request.url, "http://api.test/api/crops");
       assert.deepEqual(request.body, {
         name: "Himsagar Mango",
-        slug: "himsagar-mango",
         category: "Fruit",
-        seasons: ["May to July"],
-        varieties: ["Himsagar"],
-        originDistricts: ["Rajshahi"],
+        season: "May to July",
         image: "https://example.com/mango.jpg",
         description: "Sweet mangoes.",
       });
@@ -212,11 +204,8 @@ test("crop CRUD helpers send authenticated backend payloads and normalize respon
 
       assert.deepEqual(request.body, {
         name: "Himsagar Mango",
-        slug: "himsagar-mango",
         category: "Fruit",
-        seasons: ["May to July"],
-        varieties: ["Himsagar"],
-        originDistricts: ["Rajshahi"],
+        season: "June to August",
         image: "https://example.com/mango.jpg",
         description: "Sweet mangoes.",
       });
@@ -225,7 +214,7 @@ test("crop CRUD helpers send authenticated backend payloads and normalize respon
         message: "Crop updated successfully.",
         data: buildCropPayload({
           name: "Himsagar Mango",
-          updatedAt: "2026-01-03T00:00:00.000Z",
+          season: "June to August",
         }),
       });
     }
@@ -245,21 +234,15 @@ test("crop CRUD helpers send authenticated backend payloads and normalize respon
 
   const created = await createCrop({
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
-    seasons: ["May to July"],
-    varieties: ["Himsagar"],
-    originDistricts: ["Rajshahi"],
+    season: "May to July",
     image: "https://example.com/mango.jpg",
     description: "Sweet mangoes.",
   });
   const updated = await updateCrop("crop-1", {
     name: "Himsagar Mango",
-    slug: "himsagar-mango",
     category: "Fruit",
-    seasons: ["May to July"],
-    varieties: ["Himsagar"],
-    originDistricts: ["Rajshahi"],
+    season: "June to August",
     image: "https://example.com/mango.jpg",
     description: "Sweet mangoes.",
   });
@@ -267,7 +250,8 @@ test("crop CRUD helpers send authenticated backend payloads and normalize respon
   const deleted = await deleteCrop("crop-1");
 
   assert.equal(created._id, "crop-1");
-  assert.equal(updated.updatedAt, "2026-01-03T00:00:00.000Z");
+  assert.equal(created.season, "May to July");
+  assert.equal(updated.season, "June to August");
   assert.equal(deactivated.isActive, false);
   assert.equal(deleted.name, "Himsagar Mango");
   assert.equal(capturedRequests.length, 4);

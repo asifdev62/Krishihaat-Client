@@ -1,26 +1,12 @@
 import { isBangladeshDistrict } from "@/lib/districts";
 
 export const CROP_CATEGORIES = [
-  "Fruits",
-  "Vegetables",
-  "Leafy Greens",
-  "Rice & Grains",
-  "Pulses & Lentils",
-  "Spices",
-  "Fish & Seafood",
-  "Meat & Poultry",
-  "Dairy Products",
-  "Honey & Natural Sweeteners",
-  "Oil Seeds & Edible Oils",
-  "Nuts & Dry Fruits",
-  "Flowers",
-  "Herbs & Medicinal Plants",
-  "Tea & Coffee",
-  "Seeds & Seedlings",
-  "Nursery & Garden Plants",
-  "Organic Products",
-  "Processed Agricultural Products",
-  "Traditional & Local Foods",
+  "Fruit",
+  "Vegetable",
+  "Rice & Grain",
+  "Fish",
+  "Honey & Dairy",
+  "Spice",
 ] as const;
 
 export type CropCategory = (typeof CROP_CATEGORIES)[number];
