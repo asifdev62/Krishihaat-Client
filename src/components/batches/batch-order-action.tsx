@@ -42,7 +42,7 @@ export function BatchOrderAction({
           size="lg"
           disabled
           aria-describedby={noteId}
-          className="h-11 w-full px-5 text-base"
+          className="h-12 w-full rounded-xl px-5 text-base font-semibold"
         >
           Pre-order Now
         </Button>
@@ -65,7 +65,7 @@ export function BatchOrderAction({
           size="lg"
           disabled
           aria-busy="true"
-          className="h-11 w-full px-5 text-base"
+          className="h-12 w-full rounded-xl px-5 text-base font-semibold"
         >
           <span
             aria-hidden="true"
@@ -85,7 +85,7 @@ export function BatchOrderAction({
           className={cn(
             buttonVariants({ variant: "default", size: "lg" }),
             focusRing,
-            "h-11 w-full px-5 text-base"
+            "h-12 w-full rounded-xl px-5 text-base font-semibold shadow-lg shadow-primary/20"
           )}
         >
           Pre-order Now
@@ -106,7 +106,7 @@ export function BatchOrderAction({
           size="lg"
           disabled
           aria-describedby={noteId}
-          className="h-11 w-full px-5 text-base"
+          className="h-12 w-full rounded-xl px-5 text-base font-semibold"
         >
           Pre-order Now
         </Button>

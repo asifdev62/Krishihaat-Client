@@ -234,26 +234,29 @@ export function BatchOrderForm({
 
   return (
     <section aria-labelledby="order-form-heading">
+      <p className="text-[0.65rem] font-semibold tracking-[0.18em] text-brand-gold uppercase">
+        Reserve your share
+      </p>
       <h2
         id="order-form-heading"
-        className="font-heading text-xl leading-snug font-semibold tracking-tight text-primary"
+        className="mt-1 font-heading text-xl leading-snug font-semibold tracking-tight text-primary"
       >
         Pre-order this harvest
       </h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+      <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
         Reserve kilograms now and complete payment securely with SSLCommerz.
       </p>
 
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="mt-4 space-y-4"
+        className="mt-5 space-y-4"
         aria-busy={isSubmitting}
       >
         {formError ? (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
           >
             {formError}
           </div>
@@ -263,7 +266,7 @@ export function BatchOrderForm({
           <div>
             <label
               htmlFor="order-name"
-              className="mb-1.5 block text-sm font-semibold text-foreground"
+              className="mb-1.5 block text-xs font-semibold tracking-wide text-muted-foreground uppercase"
             >
               Full name
             </label>
@@ -273,14 +276,14 @@ export function BatchOrderForm({
               type="text"
               value={user?.name ?? ""}
               readOnly
-              className="h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
+              className="h-11 cursor-default rounded-xl border-border/70 bg-muted/55 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
             />
           </div>
 
           <div>
             <label
               htmlFor="order-email"
-              className="mb-1.5 block text-sm font-semibold text-foreground"
+              className="mb-1.5 block text-xs font-semibold tracking-wide text-muted-foreground uppercase"
             >
               Email address
             </label>
@@ -290,7 +293,7 @@ export function BatchOrderForm({
               type="email"
               value={user?.email ?? ""}
               readOnly
-              className="h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
+              className="h-11 cursor-default rounded-xl border-border/70 bg-muted/55 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0"
             />
           </div>
         </div>
@@ -319,7 +322,7 @@ export function BatchOrderForm({
               placeholder="e.g. 01712345678"
               aria-invalid={Boolean(errors.phone) || undefined}
               aria-describedby={errors.phone ? "order-phone-error" : undefined}
-              className="h-10 px-3"
+              className="h-11 rounded-xl px-3"
             />
             <FieldError id="order-phone-error" message={errors.phone} />
           </div>
@@ -346,7 +349,7 @@ export function BatchOrderForm({
                 errors.district ? "order-district-error" : undefined
               }
               className={cn(
-                "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+                "h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
                 focusRing
               )}
             >
@@ -390,7 +393,7 @@ export function BatchOrderForm({
               errors.address ? "order-address-error" : undefined
             }
             className={cn(
-              "w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
+              "w-full resize-y rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-destructive/20",
               focusRing
             )}
           />
@@ -423,7 +426,7 @@ export function BatchOrderForm({
             aria-describedby={
               errors.quantityKg ? "order-quantity-error" : "order-quantity-hint"
             }
-            className="h-10 px-3"
+            className="h-11 rounded-xl px-3"
           />
           <p
             id="order-quantity-hint"
@@ -435,11 +438,11 @@ export function BatchOrderForm({
           <FieldError id="order-quantity-error" message={errors.quantityKg} />
         </div>
 
-        <div className="rounded-xl border border-border/70 bg-muted/50 p-4">
-          <h3 className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+        <div className="rounded-2xl border border-primary/15 bg-[linear-gradient(135deg,rgba(228,236,227,0.55)_0%,rgba(255,253,247,0.92)_62%,rgba(243,233,210,0.5)_100%)] p-4">
+          <h3 className="text-[0.65rem] font-semibold tracking-[0.16em] text-primary/75 uppercase">
             Order summary
           </h3>
-          <dl className="mt-3 space-y-2 text-sm">
+          <dl className="mt-3 space-y-2.5 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted-foreground">
                 {formatKg(summary.quantityKg)} ×{" "}
@@ -457,10 +460,10 @@ export function BatchOrderForm({
             </div>
             <div
               aria-live="polite"
-              className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5"
+              className="flex items-baseline justify-between gap-3 border-t border-primary/10 pt-3"
             >
               <dt className="font-semibold text-foreground">Total</dt>
-              <dd className="font-heading text-xl font-semibold text-primary">
+              <dd className="font-heading text-2xl leading-none font-semibold text-primary">
                 {formatCurrency(summary.total)}
               </dd>
             </div>
@@ -471,7 +474,10 @@ export function BatchOrderForm({
           type="submit"
           size="lg"
           disabled={isSubmitting}
-          className={cn("h-11 w-full px-5 text-base", focusRing)}
+          className={cn(
+            "h-12 w-full rounded-xl px-5 text-base font-semibold shadow-lg shadow-primary/20",
+            focusRing
+          )}
         >
           {isSubmitting ? (
             <>
