@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { getRedirectParamFromSearchParams } from "@/lib/auth-roles";
-import { SignUpForm } from "./sign-up-form";
+import { redirect } from "next/navigation";
+import {
+  buildSignUpPath,
+  getRedirectParamFromSearchParams,
+} from "@/lib/auth-roles";
 
 export const metadata: Metadata = {
-  title: "Sign Up | KrishiHaat",
+  title: "Register | KrishiHaat",
   description:
     "Create a KrishiHaat account to pre-order harvests or register as an operator.",
 };
@@ -12,9 +15,8 @@ type SignUpPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+// Backwards-compatible alias for the canonical /register route.
 export default async function SignUpPage({ searchParams }: SignUpPageProps) {
   const params = await searchParams;
-  const redirectTo = getRedirectParamFromSearchParams(params);
-
-  return <SignUpForm redirectTo={redirectTo} />;
+  redirect(buildSignUpPath(getRedirectParamFromSearchParams(params)));
 }

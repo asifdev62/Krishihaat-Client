@@ -538,7 +538,7 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
+    <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/90 shadow-xs backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 w-full max-w-(--container-page) items-center gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
         <Link
           href="/"
@@ -595,7 +595,7 @@ export function Navbar() {
           ) : (
             <>
               <Link
-                href="/sign-in"
+                href="/login"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "lg" }),
                   focusRing,
@@ -605,7 +605,7 @@ export function Navbar() {
                 Login
               </Link>
               <Link
-                href="/sign-up"
+                href="/register"
                 className={cn(
                   buttonVariants({ variant: "default", size: "lg" }),
                   focusRing,
@@ -701,7 +701,7 @@ export function Navbar() {
           ) : !user ? (
             <div className="mt-3 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
               <Link
-                href="/sign-in"
+                href="/login"
                 onClick={closeMenu}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
@@ -712,7 +712,7 @@ export function Navbar() {
                 Login
               </Link>
               <Link
-                href="/sign-up"
+                href="/register"
                 onClick={closeMenu}
                 className={cn(
                   buttonVariants({ variant: "default", size: "lg" }),

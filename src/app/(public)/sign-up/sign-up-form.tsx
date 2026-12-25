@@ -78,13 +78,12 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const fieldClass =
-  "h-9 rounded-xl bg-background/80 pl-9 pr-3 text-sm shadow-xs transition-all";
+  "h-11 rounded-xl bg-background/80 pl-10 pr-3 text-sm shadow-xs transition-all";
 
-const labelClass =
-  "mb-1 block text-[0.8125rem] font-semibold text-foreground";
+const labelClass = "mb-1.5 block text-sm font-semibold text-foreground";
 
 const selectClass =
-  "h-9 w-full appearance-none rounded-xl border border-input bg-background/80 pr-8 pl-9 text-sm text-foreground shadow-xs transition-all outline-none hover:border-primary/30 hover:bg-background focus-visible:border-ring focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
+  "h-11 w-full appearance-none rounded-xl border border-input bg-background/80 pr-9 pl-10 text-sm text-foreground shadow-xs transition-all outline-none hover:border-primary/30 hover:bg-background focus-visible:border-ring focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
 
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -147,9 +146,48 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p id={id} className="mt-1 text-xs text-destructive">
+    <p id={id} className="mt-1.5 text-xs leading-5 text-destructive">
       {message}
     </p>
+  );
+}
+
+function PasswordChecklist({ password }: { password: string }) {
+  const checks = [
+    { label: "6+ characters", met: password.length >= 6 },
+    { label: "Lowercase letter", met: /[a-z]/.test(password) },
+    { label: "Uppercase letter", met: /[A-Z]/.test(password) },
+  ];
+
+  return (
+    <ul
+      id="password-hint"
+      aria-live="polite"
+      className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5"
+    >
+      {checks.map((check) => (
+        <li
+          key={check.label}
+          className={cn(
+            "inline-flex items-center gap-1.5 text-[0.72rem] font-medium transition-colors",
+            check.met ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors",
+              check.met
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background"
+            )}
+          >
+            {check.met ? <CheckIcon className="size-2.5" /> : null}
+          </span>
+          {check.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -312,30 +350,30 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
         description="Join KrishiHaat as a buyer or register your farm or farmer group."
       />
 
-      <CardContent className="px-5 py-5 sm:px-6">
+      <CardContent className="px-5 py-6 sm:px-8">
         <form
           noValidate
           onSubmit={handleSubmit}
-          className="space-y-4"
+          className="space-y-5"
           aria-busy={isBusy}
         >
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs leading-5 text-destructive"
+              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-xs leading-5 text-destructive"
             >
               <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
               <span>{formError}</span>
             </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
             <div>
               <label htmlFor="name" className={labelClass}>
                 Full name
               </label>
               <div className="relative">
-                <UserIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <UserIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="name"
                   name="name"
@@ -362,7 +400,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 Email address
               </label>
               <div className="relative">
-                <MailIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <MailIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="email"
                   name="email"
@@ -391,7 +429,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               Password
             </label>
             <div className="relative">
-              <LockIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <LockIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="password"
                 name="password"
@@ -408,7 +446,9 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 placeholder="Create a password"
                 aria-invalid={Boolean(errors.password) || undefined}
                 aria-describedby={
-                  errors.password ? "password-error" : "password-hint"
+                  errors.password
+                    ? "password-hint password-error"
+                    : "password-hint"
                 }
                 className={cn(fieldClass, "pr-14")}
               />
@@ -426,22 +466,17 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            <p
-              id="password-hint"
-              className="mt-1 text-[0.7rem] leading-4 text-muted-foreground"
-            >
-              At least 6 characters, including uppercase and lowercase letters.
-            </p>
+            <PasswordChecklist password={password} />
             <FieldError id="password-error" message={errors.password} />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
             <div>
               <label htmlFor="phone" className={labelClass}>
                 Phone number
               </label>
               <div className="relative">
-                <PhoneIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <PhoneIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="phone"
                   name="phone"
@@ -469,7 +504,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 District
               </label>
               <div className="relative">
-                <MapPinIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <MapPinIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <select
                   id="district"
                   name="district"
@@ -495,7 +530,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     </optgroup>
                   ))}
                 </select>
-                <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
               </div>
               <FieldError id="district-error" message={errors.district} />
             </div>
@@ -506,10 +541,10 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               errors.accountType ? "accountType-error" : undefined
             }
           >
-            <legend className="text-[0.8125rem] font-semibold text-foreground">
+            <legend className="text-sm font-semibold text-foreground">
               Account type
             </legend>
-            <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+            <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
               {accountTypeOptions.map((option) => {
                 const selected = accountType === option.value;
 
@@ -518,7 +553,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     key={option.value}
                     htmlFor={`accountType-${option.value}`}
                     className={cn(
-                      "group relative flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-all duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
+                      "group relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
                       selected
                         ? "border-primary/60 bg-secondary/75 shadow-xs ring-1 ring-primary/15"
                         : "border-border/80 bg-background/80 hover:border-primary/25 hover:bg-muted/60",
@@ -544,7 +579,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                        "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
                         selected
                           ? "border-primary/20 bg-card text-primary shadow-xs"
                           : "border-border/80 bg-muted/60 text-muted-foreground group-hover:text-primary"
@@ -575,7 +610,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                           ) : null}
                         </span>
                       </span>
-                      <span className="mt-0.5 block text-[0.7rem] leading-4 text-muted-foreground">
+                      <span className="mt-1 block text-xs leading-4 text-muted-foreground">
                         {option.description}
                       </span>
                     </span>
@@ -592,7 +627,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 Farm or group name
               </label>
               <div className="relative">
-                <SproutIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                <SproutIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="farmName"
                   name="farmName"
@@ -615,7 +650,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               </div>
               <p
                 id="farmName-hint"
-                className="mt-1 text-[0.7rem] leading-4 text-muted-foreground"
+                className="mt-1.5 text-xs leading-5 text-muted-foreground"
               >
                 New operator accounts require admin verification before batches
                 can be posted.
@@ -629,7 +664,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
             size="lg"
             disabled={isBusy}
             className={cn(
-              "h-10 w-full rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/20",
+              "h-11 w-full rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/20 sm:text-base",
               focusRing
             )}
           >
@@ -662,7 +697,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               disabled={isBusy}
               onClick={() => void handleGoogleSignUp()}
               className={cn(
-                "h-10 w-full rounded-xl border-border/80 bg-background/70 px-4 text-sm font-semibold",
+                "h-11 w-full rounded-xl border-border/80 bg-background/70 px-4 text-sm font-semibold",
                 focusRing
               )}
             >
@@ -681,7 +716,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
                 </>
               )}
             </Button>
-            <p className="text-center text-[0.7rem] leading-4 text-muted-foreground">
+            <p className="text-center text-xs leading-5 text-muted-foreground">
               Google sign-up creates a buyer account. Use email sign-up to
               register as an operator.
             </p>
@@ -689,7 +724,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
         </form>
       </CardContent>
 
-      <CardFooter className="justify-center border-t border-border/70 bg-muted/35 px-5 py-3 text-xs text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 bg-muted/35 px-5 py-4 text-sm text-muted-foreground">
         <span>
           Already have an account?{" "}
           <Link
@@ -699,7 +734,7 @@ export function SignUpForm({ redirectTo = "" }: SignUpFormProps) {
               focusRing
             )}
           >
-            Sign in
+            Login
           </Link>
         </span>
       </CardFooter>

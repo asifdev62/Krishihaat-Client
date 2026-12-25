@@ -589,7 +589,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </Link>
             ) : (
               <Link
-                href="/sign-in"
+                href="/login"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "sm" }),
                   "shrink-0",

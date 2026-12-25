@@ -42,10 +42,9 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const fieldClass =
-  "h-9 rounded-xl bg-background/80 pl-9 pr-3 text-sm shadow-xs transition-all";
+  "h-11 rounded-xl bg-background/80 pl-10 pr-3 text-sm shadow-xs transition-all";
 
-const labelClass =
-  "mb-1 block text-[0.8125rem] font-semibold text-foreground";
+const labelClass = "mb-1.5 block text-sm font-semibold text-foreground";
 
 function validate(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
@@ -70,7 +69,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p id={id} className="mt-1 text-xs text-destructive">
+    <p id={id} className="mt-1.5 text-xs leading-5 text-destructive">
       {message}
     </p>
   );
@@ -209,21 +208,21 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
   return (
     <AuthShell>
       <AuthHeader
-        title="Sign in to your account"
-        description="Enter your email and password to continue."
+        title="Welcome back"
+        description="Login with your email and password to manage orders, harvests and payments."
       />
 
-      <CardContent className="px-5 py-5 sm:px-6">
+      <CardContent className="px-5 py-6 sm:px-8">
         <form
           noValidate
           onSubmit={handleSubmit}
-          className="space-y-4"
+          className="space-y-5"
           aria-busy={isSubmitting || isGoogleLoading}
         >
           {formError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs leading-5 text-destructive"
+              className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-xs leading-5 text-destructive"
             >
               <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
               <span>{formError}</span>
@@ -235,7 +234,7 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
               Email address
             </label>
             <div className="relative">
-              <MailIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <MailIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="email"
                 name="email"
@@ -263,7 +262,7 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
               Password
             </label>
             <div className="relative">
-              <LockIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <LockIcon className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="password"
                 name="password"
@@ -305,7 +304,7 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
             size="lg"
             disabled={isSubmitting || isGoogleLoading}
             className={cn(
-              "h-10 w-full rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/20",
+              "h-11 w-full rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/20 sm:text-base",
               focusRing
             )}
           >
@@ -337,7 +336,7 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
             disabled={isSubmitting || isGoogleLoading}
             onClick={() => void handleGoogleSignIn()}
             className={cn(
-              "h-10 w-full rounded-xl border-border/80 bg-background/70 px-4 text-sm font-semibold",
+              "h-11 w-full rounded-xl border-border/80 bg-background/70 px-4 text-sm font-semibold",
               focusRing
             )}
           >
@@ -359,9 +358,9 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
         </form>
       </CardContent>
 
-      <CardFooter className="justify-center border-t border-border/70 bg-muted/35 px-5 py-3 text-xs text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 bg-muted/35 px-5 py-4 text-sm text-muted-foreground">
         <span>
-          Don&apos;t have an account?{" "}
+          New to KrishiHaat?{" "}
           <Link
             href={signUpHref}
             className={cn(
@@ -369,7 +368,7 @@ export function SignInForm({ redirectTo = "" }: SignInFormProps) {
               focusRing
             )}
           >
-            Sign up
+            Create an account
           </Link>
         </span>
       </CardFooter>

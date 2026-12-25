@@ -45,30 +45,34 @@ export function AuthBrandMark({ className }: { className?: string }) {
 
 export function AuthHeader({ title, description }: AuthHeaderProps) {
   return (
-    <div className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-secondary/55 via-card to-card px-5 py-5 text-center sm:px-6">
+    <div className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-secondary/60 via-card to-card px-6 py-6 text-center sm:px-8 sm:py-7">
       <svg
         aria-hidden="true"
         focusable="false"
         viewBox="0 0 24 24"
-        className="pointer-events-none absolute -top-6 -right-4 size-24 rotate-12 text-primary/[0.045]"
+        className="pointer-events-none absolute -top-6 -right-4 size-28 rotate-12 text-primary/[0.045]"
       >
         <path
           d="M20.5 3.5C12.8 4 7.4 7.4 6.2 13.3c-.4 2.1.2 3.9 1.4 5.1 1.3 1.3 3.1 1.8 5.1 1.2 6.2-1.6 8.6-7.3 7.8-16.1Z"
           fill="currentColor"
         />
       </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-14 -left-10 size-36 rounded-full border-[16px] border-primary/[0.035]"
+      />
 
-      <div className="relative flex items-center justify-center gap-2">
-        <AuthBrandMark />
-        <span className="font-heading text-xl leading-none font-semibold tracking-tight text-foreground">
+      <div className="relative flex items-center justify-center gap-2.5">
+        <AuthBrandMark className="size-9" />
+        <span className="font-heading text-2xl leading-none font-semibold tracking-tight text-foreground">
           KrishiHaat
         </span>
       </div>
 
-      <h1 className="relative mt-3 font-heading text-xl leading-tight font-semibold tracking-tight text-primary sm:text-2xl">
+      <h1 className="relative mt-4 font-heading text-2xl leading-tight font-semibold tracking-tight text-primary sm:text-3xl">
         {title}
       </h1>
-      <p className="relative mx-auto mt-1 max-w-sm text-xs leading-5 text-muted-foreground sm:text-sm">
+      <p className="relative mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
         {description}
       </p>
     </div>
@@ -89,16 +93,16 @@ export function AuthShell({ children, size = "md" }: AuthShellProps) {
         <div className="absolute top-1/2 left-1/2 size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/5" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-7 sm:px-6 sm:py-10 lg:py-12">
+      <div className="mx-auto flex w-full max-w-(--container-page) justify-center px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
         <Card
           className={cn(
-            "w-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card/95 p-0 shadow-xl shadow-primary/10 ring-1 ring-foreground/5 backdrop-blur-sm",
-            size === "lg" ? "max-w-lg" : "max-w-md"
+            "w-full gap-0 overflow-hidden rounded-3xl border border-border/80 bg-card/95 p-0 shadow-xl shadow-primary/10 ring-1 ring-foreground/5 backdrop-blur-sm",
+            size === "lg" ? "max-w-xl" : "max-w-lg"
           )}
         >
           <div
             aria-hidden="true"
-            className="h-1 w-full shrink-0 bg-gradient-to-r from-primary via-primary/75 to-brand-gold"
+            className="h-1.5 w-full shrink-0 bg-gradient-to-r from-primary via-primary/75 to-brand-gold"
           />
           {children}
         </Card>

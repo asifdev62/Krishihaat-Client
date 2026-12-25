@@ -4,7 +4,7 @@ KrishiHaat is a farm-to-home harvest pre-order marketplace for Bangladesh. This 
 
 - **Frontend repository:** [https://github.com/asifdev62/Krishihaat-Client](https://github.com/asifdev62/Krishihaat-Client)
 - **Backend repository:** [https://github.com/asifdev62/Krishihaat-Server](https://github.com/asifdev62/Krishihaat-Server)
-- **Live frontend URL:** `https://your-frontend-url.example` *(placeholder — replace with the deployed URL before submission)*
+- **Live frontend URL:** `https://your-frontend-url.example` *(replace with your deployed frontend URL before submission — see [Production Deployment](#production-deployment))*
 
 > **Documentation scope:** This README documents the client application only. Backend API routes, JWT verification, database models, and server-side payment/AI details are documented in the backend repository README.
 
@@ -52,7 +52,7 @@ The application is built with the Next.js App Router, React, TypeScript, Tailwin
 
 ### Live URL
 
-- **Frontend:** `https://your-frontend-url.example` *(placeholder — replace after deployment)*
+- **Frontend:** `https://your-frontend-url.example` *(replace with your deployed frontend URL after deployment)*
 - **Backend API:** set through `NEXT_PUBLIC_API_URL` in the frontend environment (for local development: `http://localhost:5000`).
 
 ### Screenshot Placeholders
@@ -70,17 +70,24 @@ No screenshot files are currently committed. Add the final application screensho
 | Admin dashboard, crops, and users | `docs/screenshots/07-admin-dashboard.png` |
 | Payment result page | `docs/screenshots/08-payment-result.png` |
 
-### Demo Credentials (Placeholders)
+### Demo Credentials
 
-There is no seed script in this repository. The following are placeholders to replace with accounts created for your deployment; they are not pre-populated by the application.
+The backend repository includes an idempotent seed script (`npm run seed` in `krishihaat-server`) that creates the demo accounts, crops, batches, orders, and payments in the shared MongoDB database. Run it once against the same `MONGODB_URL` used by both apps, then log in with these accounts:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Buyer | `demo-buyer@example.com` | `<demo-buyer-password>` |
-| Operator | `demo-operator@example.com` | `<demo-operator-password>` |
-| Admin | `demo-admin@example.com` | `<demo-admin-password>` |
+| Admin | `admin@krishihaat.com` | `Admin@1234` |
+| Operator (verified) | `operator@krishihaat.com` | `Operator@1234` |
+| Operator (verified) | `operator2@krishihaat.com` | `Operator@1234` |
+| Operator (verified) | `operator3@krishihaat.com` | `Operator@1234` |
+| Operator (verified) | `operator4@krishihaat.com` | `Operator@1234` |
+| Operator (pending verification) | `operator5@krishihaat.com` | `Operator@1234` |
+| Buyer | `buyer@krishihaat.com` | `Buyer@1234` |
+| Buyer | `buyer2@krishihaat.com` | `Buyer@1234` |
 
-Public sign-up only supports buyer and operator accounts. An administrator account must be promoted directly in the shared MongoDB `user` collection by setting `role` to `"admin"`.
+The seed script creates **9 crops**, **12 demo batches** covering `open`, sold-out, `dispatched`, `delivered`, and `cancelled` states, plus paid orders and `VALID` payment records. All seeded passwords are stored as Better Auth-compatible scrypt hashes. You can override the seeded emails and passwords with the `SEED_*` variables documented in the backend README.
+
+Public sign-up only supports buyer and operator accounts. An administrator account must be seeded or promoted directly in the shared MongoDB `user` collection by setting `role` to `"admin"`.
 
 ---
 
@@ -111,13 +118,13 @@ Public sign-up only supports buyer and operator accounts. An administrator accou
 ### Buyer Registration and Authentication
 
 - Authentication is handled by **Better Auth** through the Next.js route handler at `/api/auth/[...all]`.
-- Email and password registration and sign-in are enabled. Passwords must be at least 6 characters and include both uppercase and lowercase letters, and the sign-up form requires password confirmation.
-- Buyers choose the **Buyer** account type during email/password sign-up and provide a phone number and Bangladesh district, plus optional address information.
-- An optional Google OAuth provider is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured. Google OAuth sign-up uses the default buyer role; operator onboarding uses the email/password sign-up form with the Operator account type and a farm/group name.
-- Sign-in and sign-up support safe redirect handling so users can return to a protected page such as a batch detail page.
-- Legacy `/login` and `/register` routes redirect to the canonical `/sign-in` and `/sign-up` pages.
-- A shared profile page at `/dashboard/profile` allows signed-in users to update their name, photo URL, phone, district, address, and farm name. Email, role, and verification status are not editable from the profile form.
-- The repository also includes an authenticated `POST /api/profile/image` route that validates JPEG, PNG, and WebP uploads up to 5 MB and stores them in Cloudinary. The current profile form edits a photo URL directly and does not call this route yet.
+- Email and password registration and login are enabled. Passwords must be at least 6 characters and include both uppercase and lowercase letters; the registration form shows live requirement checks under the password field and displays validation errors inline.
+- Buyers choose the **User (Buyer)** account type during email/password registration and provide a phone number and Bangladesh district (dropdown of all 64 districts), plus optional address information.
+- An optional Google OAuth provider is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured. Google login/sign-up uses the default buyer role; operator onboarding uses the email/password registration form with the Operator account type and a required farm/group name.
+- Login and registration support safe redirect handling so users can return to a protected page such as a batch detail page, and otherwise land on their role dashboard.
+- Canonical authentication routes are `/login` and `/register`. The legacy `/sign-in` and `/sign-up` routes redirect to them while preserving the `redirect` query parameter.
+- A shared profile page at `/dashboard/profile` allows signed-in users to update their name, photo, phone, district, address, and farm name. Email, role, and verification status are not editable from the profile form.
+- Profile photos can be uploaded directly from the profile page: the **Upload photo** button sends the selected JPEG, PNG, or WebP file (up to 5 MB) to the authenticated `POST /api/profile/image` route, which stores it in Cloudinary, updates the Better Auth user record, and refreshes the navbar and dashboard top bar without logging out. A photo URL field remains available as an alternative.
 - Password reset, change-password screens, and notification/email flows are not currently implemented.
 
 ### Operator Registration and Admin Verification
@@ -183,13 +190,13 @@ See [AI Harvest Assistant Usage](#ai-harvest-assistant-usage) for details about 
 
 | Role | Public pages | Dashboard access | Key permissions | Restrictions |
 | --- | --- | --- | --- | --- |
-| **Guest** | Home, About, Batches, Batch details, AI Assistant page | None | Browse marketplace and sign in/up | Cannot order, use the AI chat, or open dashboards |
+| **Guest** | Home, About, Batches, Batch details, AI Assistant page | None | Browse marketplace and login/register | Cannot order, use the AI chat, or open dashboards |
 | **Buyer** (`user`) | All public pages | `/dashboard/user`, `/dashboard/profile` | Place pre-orders, view own orders and payment history, use AI Harvest Assistant, edit profile | Cannot manage crops/batches or access operator/admin areas |
 | **Operator** (`operator`, unverified) | All public pages | `/dashboard/operator` shell, `/dashboard/profile` | View verification notice and edit profile | Batch creation/management and operator stats APIs are blocked until verification |
 | **Verified operator** (`operator`, `isVerified: true`) | All public pages | Operator dashboard and batch pages | Create/edit/delete eligible batches, change batch status, view own batch orders and stats, edit profile | Cannot order, use buyer AI, manage crops, or access admin areas |
 | **Admin** (`admin`) | All public pages | `/dashboard/admin`, `/dashboard/profile` | Manage crops, verify/unverify operators, view all batches, transactions, and platform stats, edit profile | Public sign-up cannot create admins; admin role must be assigned in MongoDB |
 
-Frontend route guards (`AuthGuard`, `RoleGuard`, `VerifiedOperatorGuard`) provide navigation-level protection and redirects. **Authorization is ultimately enforced by the backend API**, which re-verifies the JWT and reads the current user role and verification state from MongoDB on each protected request.
+Frontend route guards (`AuthGuard`, `RoleGuard`, `VerifiedOperatorGuard`) provide navigation-level protection and redirects. **Authorization is ultimately enforced by the backend API**, which re-verifies the JWT and reads the current user role and verification state from MongoDB on each protected request through the `verifyToken`, `verifyUser`, `verifyOperator`, and `verifyAdmin` middleware chain.
 
 ---
 
@@ -295,10 +302,10 @@ krishihaat/
 │   │   │   │   ├── page.tsx        # Batch browser
 │   │   │   │   └── [id]/page.tsx   # Batch details and pre-order area
 │   │   │   ├── ai-assistant/       # Harvest Assistant page
-│   │   │   ├── sign-in/
-│   │   │   ├── sign-up/
-│   │   │   ├── login/              # Redirect to /sign-in
-│   │   │   ├── register/           # Redirect to /sign-up
+│   │   │   ├── login/              # Canonical login page
+│   │   │   ├── register/           # Canonical registration page
+│   │   │   ├── sign-in/            # Redirect alias to /login
+│   │   │   ├── sign-up/            # Redirect alias to /register
 │   │   │   ├── profile/            # Redirect to /dashboard/profile
 │   │   │   └── payment/
 │   │   │       ├── success/
@@ -405,13 +412,14 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Initial Data and Admin Access
 
-There is no seed script in this repository or the backend repository. After starting both applications:
+The backend repository contains the seed script for demo data. After configuring the shared `MONGODB_URL` in both apps:
 
-1. Create an account through `/sign-up` as a buyer or operator.
-2. To create an administrator, update that account's `role` field to `"admin"` in the shared MongoDB `user` collection (for example, through MongoDB Atlas or Compass). Do not add admin creation to public sign-up.
-3. Sign in as the administrator and create crops under **Admin → Crops**.
-4. Approve operator accounts under **Admin → Users** after operators register. Verified operators can then create harvest batches.
-5. For payments, configure the SSLCommerz sandbox variables on the backend before testing checkout.
+1. Run `npm run seed` in the backend repository (`krishihaat-server`). It is idempotent and creates the demo admin, verified and pending operators, buyers, 9 crops, 12 batches across all lifecycle states, paid orders, and `VALID` payments. See [Demo Credentials](#demo-credentials).
+2. Start both applications and log in at `/login` with the seeded admin account (`admin@krishihaat.com` / `Admin@1234`).
+3. Manage crops under **Admin → Crops**, verify/unverify operators under **Admin → Users**, and review batches and transactions from the admin dashboard.
+4. Verified operators can create and manage harvest batches; buyers can pre-order and test the SSLCommerz sandbox checkout after configuring the backend payment variables.
+
+To start from an empty database instead, register through `/register` as a buyer or operator, then promote an administrator by setting `role: "admin"` in the shared MongoDB `user` collection. Do not add admin creation to public sign-up.
 
 ---
 
@@ -429,9 +437,9 @@ Frontend variables belong in `.env.local` (or the equivalent environment configu
 | `GOOGLE_CLIENT_ID` | Optional | Server only | `src/lib/auth.ts` | Google OAuth client ID. Google sign-in is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. |
 | `GOOGLE_CLIENT_SECRET` | Optional | Server only | `src/lib/auth.ts` | Google OAuth client secret; must be set together with `GOOGLE_CLIENT_ID`. |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | Optional | Server only | `src/lib/auth.ts` | Comma-separated additional trusted origins beyond `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL`. |
-| `CLOUDINARY_CLOUD_NAME` | Conditional | Server only | `src/lib/cloudinary.ts` | Required by the `POST /api/profile/image` upload route. The current profile UI does not call this route. |
-| `CLOUDINARY_API_KEY` | Conditional | Server only | `src/lib/cloudinary.ts` | Required with the other Cloudinary variables for the profile image upload route. |
-| `CLOUDINARY_API_SECRET` | Conditional | Server only | `src/lib/cloudinary.ts` | Required with the other Cloudinary variables for the profile image upload route. Never expose to the browser. |
+| `CLOUDINARY_CLOUD_NAME` | Conditional | Server only | `src/lib/cloudinary.ts` | Required for the **Upload photo** button on `/dashboard/profile` (`POST /api/profile/image`). |
+| `CLOUDINARY_API_KEY` | Conditional | Server only | `src/lib/cloudinary.ts` | Required with the other Cloudinary variables for profile photo uploads. |
+| `CLOUDINARY_API_SECRET` | Conditional | Server only | `src/lib/cloudinary.ts` | Required with the other Cloudinary variables for profile photo uploads. Never expose to the browser. |
 
 Example placeholder configuration (`.env.example` contains empty placeholders for all secret values):
 
@@ -518,8 +526,8 @@ Deploy the frontend to a Next.js-compatible Node host or run the production serv
 3. Verify the deployment wiring:
    - The backend's `CLIENT_URL` includes the deployed frontend origin and the backend's `BETTER_AUTH_URL` matches this frontend origin so JWKS retrieval from `${BETTER_AUTH_URL}/api/auth/jwks` succeeds.
    - The backend's `SSLCOMMERZ_SUCCESS_URL`, `SSLCOMMERZ_FAIL_URL`, and `SSLCOMMERZ_CANCEL_URL` point to the deployed backend HTTPS origin (not localhost). Keep backend `SSLCOMMERZ_IS_SANDBOX=true` for Sandbox mode.
-   - Reloading a protected route such as `/dashboard/user/orders` while signed in stays on the route: `AuthGuard` waits for BetterAuth's pending session check before redirecting. Signed-out reloads redirect to `/sign-in`.
-4. Before final submission, replace the placeholder live URL, demo credentials, and screenshot paths in [Live Application and Screenshots](#live-application-and-screenshots) with the real deployed values and accounts. Do not commit real credentials or secrets.
+   - Reloading a protected route such as `/dashboard/user/orders` while signed in stays on the route: `AuthGuard` waits for BetterAuth's pending session check before redirecting. Signed-out reloads redirect to `/login`.
+4. Before final submission, replace the placeholder live URL and screenshot paths in [Live Application and Screenshots](#live-application-and-screenshots) with the real deployed values. The demo accounts are created by the backend seed script; if you override them with `SEED_*` variables, update the credentials table accordingly. Do not commit real credentials or secrets.
 
 ---
 
@@ -527,13 +535,13 @@ Deploy the frontend to a Next.js-compatible Node host or run the production serv
 
 The following items are not implemented or are intentionally limited in the current codebase and are candidates for future work:
 
-- **No seed script or sample fixtures**: administrators, operators, crops, and batches must be created manually through sign-up, MongoDB promotion, and the dashboards.
+- **Seed data lives in the backend repository**: run `npm run seed` in `krishihaat-server` against the shared database; this frontend repository does not contain the seed script itself.
 - **No automatic refunds**: payment/stock race conditions and cancelled batches mark affected confirmed orders as `refund_pending`; an automatic SSLCommerz refund workflow is not implemented.
 - **No browser/E2E test suite**: existing tests are Node-based unit/helper tests with mocked external services.
 - **No password reset/change-password flow or email notifications**.
 - **No logistics tracking**: batch-level status transitions update order status, but there is no per-order courier tracking, delivery confirmation, or notification system.
-- **Profile image upload is not wired into the profile form**: the backend/frontend API route exists, while the current UI edits a photo URL.
+- **Profile photo uploads require Cloudinary**: the upload button on `/dashboard/profile` calls `POST /api/profile/image`, which needs `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`; the photo URL field works without Cloudinary.
 - **AI assistant limitations**: buyer-only, no streaming responses, no conversation persistence, and rate limiting is in-memory per backend process (not shared across multiple instances).
 - **Single-image URLs for crops and batches**: admin and operator forms accept image URLs rather than direct file uploads.
 - **Live payment and AI verification**: automated tests mock SSLCommerz and Gemini; complete sandbox checkout and live Gemini responses require external credentials and deployment configuration.
-- **Screenshot and live URL placeholders**: final deployment URL, screenshots, and demo accounts must be added before submission.
+- **Screenshot and live URL placeholders**: replace the placeholder live URL and screenshot paths in this README with the final deployment values before submission.

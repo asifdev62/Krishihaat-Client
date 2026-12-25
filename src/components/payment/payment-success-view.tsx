@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiClientError } from "@/lib/api-client";
@@ -379,11 +380,25 @@ function PaymentSuccessRequest({
       .then((loadedOrder) => {
         if (!cancelled) {
           setOrder(loadedOrder);
+
+          if (loadedOrder.paymentStatus === "paid") {
+            toast.success("Payment confirmed successfully.");
+          } else if (
+            loadedOrder.paymentStatus === "refund_pending" ||
+            loadedOrder.status === "cancelled"
+          ) {
+            toast.warning(
+              "Payment received, but the batch sold out — your refund is pending."
+            );
+          } else {
+            toast.info("Order loaded. Payment is not confirmed yet.");
+          }
         }
       })
       .catch((loadError: unknown) => {
         if (!cancelled) {
           setError(mapOrderError(loadError));
+          toast.error("We couldn't load your payment result.");
         }
       })
       .finally(() => {

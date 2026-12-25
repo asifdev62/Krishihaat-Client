@@ -9,8 +9,10 @@ const footerFocusRing =
 const quickLinks = [
   { label: "Home", href: "/" },
   { label: "Harvest Batches", href: "/batches" },
+  { label: "AI Harvest Assistant", href: "/ai-assistant" },
   { label: "About", href: "/about" },
-  { label: "Sign In", href: "/sign-in" },
+  { label: "Login", href: "/login" },
+  { label: "Register", href: "/register" },
 ] as const;
 
 const cropCategories = CROP_CATEGORIES.slice(0, 6);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { isValidOrderId } from "@/lib/orders";
 import { getOrderById } from "@/lib/orders-api";
@@ -27,13 +28,13 @@ const OUTCOME_COPY: Record<
     tone: "error",
     title: "Payment failed",
     description:
-      "Your payment was not completed successfully. The order was not paid and no successful charge was recorded. You can return to the harvest and try again.",
+      "Your payment could not be completed, so you were not charged. The order remains unpaid — return to the harvest whenever you are ready to try again.",
   },
   cancel: {
     tone: "warning",
     title: "Payment cancelled",
     description:
-      "Your payment was cancelled before it was completed. The order was not paid and no successful charge was recorded. You can return to the harvest whenever you are ready to try again.",
+      "Your payment was cancelled before it completed, so you were not charged. The order remains unpaid — return to the harvest whenever you are ready to try again.",
   },
 };
 
@@ -44,6 +45,14 @@ export function PaymentOutcomeView({ outcome }: { outcome: PaymentOutcome }) {
   const [resolvedOrder, setResolvedOrder] = useState<ResolvedOrder | null>(
     null
   );
+
+  useEffect(() => {
+    if (outcome === "fail") {
+      toast.error("Payment failed. You were not charged.");
+    } else {
+      toast.warning("Payment cancelled. You were not charged.");
+    }
+  }, [outcome]);
 
   useEffect(() => {
     let cancelled = false;

@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
 import {
@@ -39,6 +44,13 @@ const focusRing =
 
 const readOnlyInputClassName =
   "h-10 cursor-default bg-muted/50 px-3 text-muted-foreground focus-visible:border-input focus-visible:ring-0";
+
+const ALLOWED_PROFILE_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
 
 function BrandMark() {
   return (
@@ -199,17 +211,112 @@ function ProfileLoadError({
 function ProfileContent({ user }: { user: AuthUser }) {
   const { refetch } = useAuth();
   const isOperator = user.role === "operator";
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ProfileFormValues>(() =>
     toProfileFormValues(user)
   );
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [formError, setFormError] = useState<ProfileActionError | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   function clearFeedback() {
     setFormError(null);
     setSuccessMessage(null);
+  }
+
+  async function handlePhotoSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    setPhotoError(null);
+    clearFeedback();
+
+    if (!ALLOWED_PROFILE_IMAGE_TYPES.has(file.type)) {
+      const message = "Choose a JPEG, PNG or WebP image.";
+      setPhotoError(message);
+      toast.error(message);
+      return;
+    }
+
+    if (file.size > MAX_PROFILE_IMAGE_BYTES) {
+      const message = "Image must be 5 MB or smaller.";
+      setPhotoError(message);
+      toast.error(message);
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const response = await fetch("/api/profile/image", {
+        method: "POST",
+        body: formData,
+      });
+
+      let payload: { image?: unknown; error?: unknown } = {};
+
+      try {
+        payload = (await response.json()) as {
+          image?: unknown;
+          error?: unknown;
+        };
+      } catch {
+        payload = {};
+      }
+
+      if (!response.ok || typeof payload.image !== "string") {
+        const message =
+          typeof payload.error === "string"
+            ? payload.error
+            : "We couldn't upload your photo. Please try again.";
+        setPhotoError(message);
+        toast.error(message);
+        return;
+      }
+
+      const uploadedUrl = payload.image;
+      setForm((previous) => ({ ...previous, image: uploadedUrl }));
+      setErrors((previous) => {
+        if (!previous.image) {
+          return previous;
+        }
+
+        const next = { ...previous };
+        delete next.image;
+        return next;
+      });
+
+      let sessionRefreshFailed = false;
+
+      try {
+        await refetch();
+      } catch {
+        sessionRefreshFailed = true;
+      }
+
+      setSuccessMessage(
+        sessionRefreshFailed
+          ? "Photo uploaded, but we couldn't refresh your session. Please reload to see it in the header."
+          : "Profile photo updated successfully."
+      );
+      toast.success("Profile photo updated.");
+    } catch {
+      const message = "We couldn't upload your photo. Please try again.";
+      setPhotoError(message);
+      toast.error(message);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   }
 
   function updateField(field: ProfileFormField, value: string) {
@@ -310,7 +417,52 @@ function ProfileContent({ user }: { user: AuthUser }) {
 
         <CardContent className="px-6 py-6 sm:px-8">
           <div className="flex flex-col items-center gap-3 text-center">
-            <ProfileAvatar image={user.image} name={user.name} />
+            <ProfileAvatar image={form.image || null} name={user.name} />
+            <div className="flex flex-col items-center gap-1.5">
+              <input
+                ref={fileInputRef}
+                id="profile-photo-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={isSaving || isUploadingPhoto}
+                onChange={(event) => void handlePhotoSelected(event)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSaving || isUploadingPhoto}
+                onClick={() => fileInputRef.current?.click()}
+                className={cn(
+                  "h-9 rounded-full border-primary/20 px-4 text-xs font-semibold text-primary hover:border-primary/40 hover:bg-secondary/60",
+                  focusRing
+                )}
+              >
+                {isUploadingPhoto ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="size-3.5 animate-spin rounded-full border-2 border-primary/30 border-t-primary"
+                    />
+                    Uploading...
+                  </>
+                ) : (
+                  "Upload photo"
+                )}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                JPEG, PNG or WebP · up to 5 MB
+              </p>
+              {photoError ? (
+                <p
+                  role="alert"
+                  className="max-w-xs text-xs leading-5 text-destructive"
+                >
+                  {photoError}
+                </p>
+              ) : null}
+            </div>
             <div className="min-w-0">
               <p className="font-heading text-xl font-semibold tracking-tight break-words text-foreground">
                 {user.name}
@@ -327,15 +479,15 @@ function ProfileContent({ user }: { user: AuthUser }) {
             noValidate
             onSubmit={handleSubmit}
             className="space-y-5"
-            aria-busy={isSaving}
+            aria-busy={isSaving || isUploadingPhoto}
           >
             <div>
               <h2 className="font-heading text-lg font-semibold tracking-tight text-primary">
                 Edit profile
               </h2>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                Update your contact details, district, address and profile
-                photo URL. Email, role and verification status are managed by
+                Update your profile photo, contact details, district and
+                address. Email, role and verification status are managed by
                 KrishiHaat and cannot be changed here.
               </p>
             </div>
@@ -509,7 +661,7 @@ function ProfileContent({ user }: { user: AuthUser }) {
                 htmlFor="profile-image"
                 className="mb-1.5 block text-sm font-semibold text-foreground"
               >
-                Photo URL
+                Or use a photo URL
               </label>
               <Input
                 id="profile-image"
@@ -646,7 +798,7 @@ function ProfileContent({ user }: { user: AuthUser }) {
             <Button
               type="submit"
               size="lg"
-              disabled={isSaving}
+              disabled={isSaving || isUploadingPhoto}
               className={cn(
                 "h-11 w-full px-5 text-base sm:w-auto",
                 focusRing

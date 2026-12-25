@@ -50,7 +50,12 @@ export function getSafeRedirectPath(value: unknown, fallback = "/"): string {
 
     const pathname = parsed.pathname;
 
+    // Never redirect back into an auth page after login or registration.
     if (
+      pathname === "/login" ||
+      pathname.startsWith("/login/") ||
+      pathname === "/register" ||
+      pathname.startsWith("/register/") ||
       pathname === "/sign-in" ||
       pathname.startsWith("/sign-in/") ||
       pathname === "/sign-up" ||
@@ -80,11 +85,11 @@ function buildAuthPath(basePath: string, redirectPath?: string): string {
 }
 
 export function buildSignInPath(redirectPath?: string): string {
-  return buildAuthPath("/sign-in", redirectPath);
+  return buildAuthPath("/login", redirectPath);
 }
 
 export function buildSignUpPath(redirectPath?: string): string {
-  return buildAuthPath("/sign-up", redirectPath);
+  return buildAuthPath("/register", redirectPath);
 }
 
 export function getRedirectParamFromSearchParams(
