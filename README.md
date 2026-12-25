@@ -85,7 +85,7 @@ The backend repository includes an idempotent seed script (`npm run seed` in `kr
 | Buyer | `buyer@krishihaat.com` | `Buyer@1234` |
 | Buyer | `buyer2@krishihaat.com` | `Buyer@1234` |
 
-The seed script creates **9 crops**, **12 demo batches** covering `open`, sold-out, `dispatched`, `delivered`, and `cancelled` states, plus paid orders and `VALID` payment records. All seeded passwords are stored as Better Auth-compatible scrypt hashes. You can override the seeded emails and passwords with the `SEED_*` variables documented in the backend README.
+The seed script creates **40 crops** (fruits, vegetables, fish, dairy, spices, and grains including Padma Hilsa, green chilli, brinjal, wheat, and corn/maize) and **47 demo batches** covering `open`, sold-out, `dispatched`, `delivered`, and `cancelled` states, plus paid orders and `VALID` payment records. All seeded passwords are stored as Better Auth-compatible scrypt hashes. You can override the seeded emails and passwords with the `SEED_*` variables documented in the backend README.
 
 Public sign-up only supports buyer and operator accounts. An administrator account must be seeded or promoted directly in the shared MongoDB `user` collection by setting `role` to `"admin"`.
 
@@ -414,7 +414,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The backend repository contains the seed script for demo data. After configuring the shared `MONGODB_URL` in both apps:
 
-1. Run `npm run seed` in the backend repository (`krishihaat-server`). It is idempotent and creates the demo admin, verified and pending operators, buyers, 9 crops, 12 batches across all lifecycle states, paid orders, and `VALID` payments. See [Demo Credentials](#demo-credentials).
+1. Run `npm run seed` in the backend repository (`krishihaat-server`). It is idempotent and creates the demo admin, verified and pending operators, buyers, 40 crops, 47 demo batches across all lifecycle states, paid orders, and `VALID` payments. See [Demo Credentials](#demo-credentials).
 2. Start both applications and log in at `/login` with the seeded admin account (`admin@krishihaat.com` / `Admin@1234`).
 3. Manage crops under **Admin → Crops**, verify/unverify operators under **Admin → Users**, and review batches and transactions from the admin dashboard.
 4. Verified operators can create and manage harvest batches; buyers can pre-order and test the SSLCommerz sandbox checkout after configuring the backend payment variables.
