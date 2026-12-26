@@ -20,6 +20,7 @@ import { ConfirmActionDialog } from "@/components/operator/confirm-action-dialog
 import { ReviewForm } from "@/components/reviews/review-form";
 import { StarRating } from "@/components/reviews/star-rating";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   formatCurrency,
   formatHarvestDate,
@@ -44,6 +45,7 @@ const focusRing =
 
 const ORDER_FILTERS = [
   { value: "all", label: "All" },
+  { value: "needs_action", label: "Needs payment" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
   { value: "dispatched", label: "Dispatched" },
@@ -123,6 +125,35 @@ function OrderThumbnail({
   );
 }
 
+function CopyOrderIdButton({ orderId }: { orderId: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(orderId);
+      setCopied(true);
+      toast.success("Order ID copied.");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Unable to copy the order ID.");
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label="Copy order ID"
+      className={cn(
+        "rounded-md border border-border/80 bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary",
+        focusRing
+      )}
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
 function OrderTitle({ order }: { order: Order }) {
   if (!order.batchId) {
     return (
@@ -170,7 +201,7 @@ function OrderActionButtons({
   const payable = isOrderPayable(order);
   const cancellable = isOrderCancellable(order);
   const reviewable = isOrderReviewable(order) && !reviewed;
-  const buttonClass = "h-8 rounded-lg px-3 text-xs";
+  const buttonClass = "h-8 flex-1 rounded-lg px-3 text-xs sm:flex-none";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -211,15 +242,22 @@ function OrderActionButtons({
       ) : null}
 
       {reviewable ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => onToggleReview(order._id)}
-          className={cn(buttonClass, focusRing)}
-        >
-          {isReviewing ? "Close Review" : "Write Review"}
-        </Button>
+        <>
+          {!isReviewing ? (
+            <span className="inline-flex items-center rounded-full border border-brand-gold/40 bg-brand-gold/15 px-2.5 py-1 text-[0.65rem] font-semibold text-brand-gold-foreground">
+              Review pending
+            </span>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => onToggleReview(order._id)}
+            className={cn(buttonClass, focusRing)}
+          >
+            {isReviewing ? "Close Review" : "Write Review"}
+          </Button>
+        </>
       ) : null}
 
       {reviewed ? (
@@ -276,7 +314,16 @@ function OrderDetailsPanel({
         />
       ) : null}
 
-      <dl className="grid gap-3 rounded-2xl border border-border/70 bg-background/60 p-4 text-sm sm:grid-cols-3">
+      <dl className="grid gap-3 rounded-2xl border border-border/70 bg-background/60 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <dt className="text-[0.62rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Order ID
+          </dt>
+          <dd className="mt-1 flex flex-wrap items-center gap-2 leading-6 text-foreground">
+            <span className="font-mono text-xs break-all">{order._id}</span>
+            <CopyOrderIdButton orderId={order._id} />
+          </dd>
+        </div>
         <div>
           <dt className="text-[0.62rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
             Delivery address
@@ -313,6 +360,7 @@ export function BuyerOrdersView() {
     "orders"
   );
   const [activeFilter, setActiveFilter] = useState<OrderFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [reviewingOrderId, setReviewingOrderId] = useState<string | null>(null);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
@@ -425,6 +473,8 @@ export function BuyerOrdersView() {
           reviewsByOrderId={reviewsByOrderId}
           activeFilter={activeFilter}
           onFilterChange={setActiveFilter}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
           expandedOrderId={expandedOrderId}
           reviewingOrderId={reviewingOrderId}
           payingOrderId={payingOrderId}
@@ -467,6 +517,8 @@ type OrdersContentProps = {
   reviewsByOrderId: Map<string, Review>;
   activeFilter: OrderFilter;
   onFilterChange: (filter: OrderFilter) => void;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
   expandedOrderId: string | null;
   reviewingOrderId: string | null;
   payingOrderId: string | null;
@@ -483,6 +535,8 @@ function OrdersContent({
   reviewsByOrderId,
   activeFilter,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
   expandedOrderId,
   reviewingOrderId,
   payingOrderId,
@@ -514,10 +568,26 @@ function OrdersContent({
     );
   }
 
-  const filteredOrders =
+  const actionableOrders = orders.filter(isOrderPayable);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const statusFilteredOrders =
     activeFilter === "all"
       ? orders
-      : orders.filter((order) => order.status === activeFilter);
+      : activeFilter === "needs_action"
+        ? actionableOrders
+        : orders.filter((order) => order.status === activeFilter);
+  const filteredOrders = normalizedQuery
+    ? statusFilteredOrders.filter((order) =>
+        [
+          order.batchTitle,
+          order.cropName,
+          order.farmName,
+          order.tranId,
+          order._id,
+        ].some((value) => value.toLowerCase().includes(normalizedQuery))
+      )
+    : statusFilteredOrders;
+  const hasSearch = normalizedQuery.length > 0;
 
   const activeFilterLabel =
     ORDER_FILTERS.find((filter) => filter.value === activeFilter)?.label ??
@@ -525,7 +595,83 @@ function OrdersContent({
 
   return (
     <>
+      {actionableOrders.length > 0 && activeFilter !== "needs_action" ? (
+        <section
+          aria-label="Orders needing payment"
+          className="flex flex-col gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {actionableOrders.length}{" "}
+              {actionableOrders.length === 1 ? "order is" : "orders are"}{" "}
+              waiting for payment
+            </p>
+            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+              Complete payment to confirm your pre-order and reserve your
+              harvest share.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onFilterChange("needs_action");
+              onSearchChange("");
+            }}
+            className={cn(
+              "h-9 shrink-0 self-start rounded-lg px-3.5 text-xs font-semibold sm:self-auto",
+              focusRing
+            )}
+          >
+            Show{" "}
+            {actionableOrders.length === 1 ? "order" : "orders"}
+          </Button>
+        </section>
+      ) : null}
+
       <section aria-label="Order filters" className="space-y-3">
+        <div className="relative max-w-md">
+          <label htmlFor="orders-search" className="sr-only">
+            Search orders
+          </label>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          >
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <Input
+            id="orders-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder="Search harvest, farm, order ID or transaction ID"
+            className="h-10 rounded-xl pr-9 pl-9"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              aria-label="Clear order search"
+              onClick={() => onSearchChange("")}
+              className={cn(
+                "absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                focusRing
+              )}
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+
         <div
           role="group"
           aria-label="Filter orders by status"
@@ -535,8 +681,10 @@ function OrdersContent({
             const count =
               filter.value === "all"
                 ? orders.length
-                : orders.filter((order) => order.status === filter.value)
-                    .length;
+                : filter.value === "needs_action"
+                  ? actionableOrders.length
+                  : orders.filter((order) => order.status === filter.value)
+                      .length;
             const isActive = filter.value === activeFilter;
 
             return (
@@ -576,22 +724,44 @@ function OrdersContent({
         >
           Showing {filteredOrders.length} of {orders.length}{" "}
           {orders.length === 1 ? "order" : "orders"}
+          {hasSearch ? ` matching “${searchQuery.trim()}”` : ""}
         </p>
       </section>
 
       {filteredOrders.length === 0 ? (
         <DashboardStatePanel
-          title={`No ${activeFilterLabel.toLowerCase()} orders`}
-          description={`You don't have any orders with the ${activeFilterLabel} status right now.`}
+          title={
+            hasSearch
+              ? "No matching orders"
+              : `No ${activeFilterLabel.toLowerCase()} orders`
+          }
+          description={
+            hasSearch
+              ? "Try a different harvest name, farm, order ID or transaction ID, or clear the search to see all orders."
+              : activeFilter === "needs_action"
+                ? "You don't have any unpaid orders waiting for payment right now."
+                : `You don't have any orders with the ${activeFilterLabel} status right now.`
+          }
           action={
-            <Button
-              type="button"
-              size="lg"
-              onClick={() => onFilterChange("all")}
-              className={cn("h-10 px-5 text-sm", focusRing)}
-            >
-              Show all orders
-            </Button>
+            hasSearch ? (
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => onSearchChange("")}
+                className={cn("h-10 px-5 text-sm", focusRing)}
+              >
+                Clear search
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => onFilterChange("all")}
+                className={cn("h-10 px-5 text-sm", focusRing)}
+              >
+                Show all orders
+              </Button>
+            )
           }
         />
       ) : (

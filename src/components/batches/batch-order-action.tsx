@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cn } from "cn";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,6 +21,7 @@ type BatchOrderActionProps = {
   deliveryCharge: number;
   minOrderKg: number;
   availableKg: number;
+  harvestDate: string;
 };
 
 export function BatchOrderAction({
@@ -30,12 +32,14 @@ export function BatchOrderAction({
   deliveryCharge,
   minOrderKg,
   availableKg,
+  harvestDate,
 }: BatchOrderActionProps) {
   const { user, isPending } = useAuth();
   const batchPath = `/batches/${batchId}`;
+  let content: ReactNode;
 
   if (!canOrder) {
-    return (
+    content = (
       <div className="space-y-2.5">
         <Button
           type="button"
@@ -55,10 +59,8 @@ export function BatchOrderAction({
         </p>
       </div>
     );
-  }
-
-  if (isPending) {
-    return (
+  } else if (isPending) {
+    content = (
       <div className="space-y-2.5">
         <Button
           type="button"
@@ -75,10 +77,8 @@ export function BatchOrderAction({
         </Button>
       </div>
     );
-  }
-
-  if (!user) {
-    return (
+  } else if (!user) {
+    content = (
       <div className="space-y-2.5">
         <Link
           href={buildSignInPath(batchPath)}
@@ -96,10 +96,8 @@ export function BatchOrderAction({
         </p>
       </div>
     );
-  }
-
-  if (user.role !== "user") {
-    return (
+  } else if (user.role !== "user") {
+    content = (
       <div className="space-y-2.5">
         <Button
           type="button"
@@ -119,16 +117,23 @@ export function BatchOrderAction({
         </p>
       </div>
     );
+  } else {
+    content = (
+      <BatchOrderForm
+        key={user.id}
+        batchId={batchId}
+        pricePerKg={pricePerKg}
+        deliveryCharge={deliveryCharge}
+        minOrderKg={minOrderKg}
+        availableKg={availableKg}
+        harvestDate={harvestDate}
+      />
+    );
   }
 
   return (
-    <BatchOrderForm
-      key={user.id}
-      batchId={batchId}
-      pricePerKg={pricePerKg}
-      deliveryCharge={deliveryCharge}
-      minOrderKg={minOrderKg}
-      availableKg={availableKg}
-    />
+    <div id="batch-order-form" className="scroll-mt-28">
+      {content}
+    </div>
   );
 }

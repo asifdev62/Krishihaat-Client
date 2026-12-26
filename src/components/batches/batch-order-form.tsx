@@ -9,10 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiClientError } from "@/lib/api-client";
 import { buildSignInPath } from "@/lib/auth-roles";
-import { formatCurrency, formatKg, formatNumber } from "@/lib/batches";
+import {
+  formatCurrency,
+  formatHarvestDate,
+  formatKg,
+  formatNumber,
+} from "@/lib/batches";
 import { DISTRICT_GROUPS, isBangladeshDistrict } from "@/lib/districts";
 import {
   calculateOrderSummary,
+  parseWholeQuantity,
   validateOrderForm,
   type OrderFormErrors,
   type OrderFormField,
@@ -42,6 +48,7 @@ type BatchOrderFormProps = {
   deliveryCharge: number;
   minOrderKg: number;
   availableKg: number;
+  harvestDate: string;
 };
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -62,6 +69,7 @@ export function BatchOrderForm({
   deliveryCharge,
   minOrderKg,
   availableKg,
+  harvestDate,
 }: BatchOrderFormProps) {
   const router = useRouter();
   const { user, refetch } = useAuth();
@@ -81,6 +89,37 @@ export function BatchOrderForm({
 
   const summary = calculateOrderSummary(quantityKg, pricePerKg, deliveryCharge);
   const batchPath = `/batches/${batchId}`;
+  const currentQuantity = parseWholeQuantity(quantityKg);
+  const minimumWholeKg = Math.max(1, Math.ceil(minOrderKg));
+  const maximumWholeKg = Math.max(0, Math.floor(availableKg));
+  const canDecreaseQuantity =
+    !isSubmitting &&
+    currentQuantity !== null &&
+    currentQuantity > minimumWholeKg;
+  const canIncreaseQuantity =
+    !isSubmitting &&
+    minimumWholeKg <= maximumWholeKg &&
+    (currentQuantity === null || currentQuantity < maximumWholeKg);
+
+  function handleQuantityStep(delta: -1 | 1) {
+    if (isSubmitting) {
+      return;
+    }
+
+    if (currentQuantity === null) {
+      setQuantityKg(String(minimumWholeKg));
+      clearError("quantityKg");
+      return;
+    }
+
+    const nextQuantity = currentQuantity + delta;
+    if (nextQuantity < minimumWholeKg || nextQuantity > maximumWholeKg) {
+      return;
+    }
+
+    setQuantityKg(String(nextQuantity));
+    clearError("quantityKg");
+  }
 
   function clearError(field: OrderFormField) {
     setErrors((previous) => {
@@ -407,27 +446,57 @@ export function BatchOrderForm({
           >
             Quantity (kg)
           </label>
-          <Input
-            id="order-quantity"
-            name="quantityKg"
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            required
-            value={quantityKg}
-            onChange={(event) => {
-              setQuantityKg(event.target.value);
-              clearError("quantityKg");
-            }}
-            disabled={isSubmitting}
-            placeholder={`e.g. ${formatNumber(minOrderKg)}`}
-            aria-invalid={Boolean(errors.quantityKg) || undefined}
-            aria-describedby={
-              errors.quantityKg ? "order-quantity-error" : "order-quantity-hint"
-            }
-            className="h-11 rounded-xl px-3"
-          />
+          <div className="flex items-stretch gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Decrease quantity by 1 kg"
+              onClick={() => handleQuantityStep(-1)}
+              disabled={!canDecreaseQuantity}
+              className={cn(
+                "h-11 w-11 shrink-0 rounded-xl text-lg font-semibold",
+                focusRing
+              )}
+            >
+              −
+            </Button>
+            <Input
+              id="order-quantity"
+              name="quantityKg"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              required
+              value={quantityKg}
+              onChange={(event) => {
+                setQuantityKg(event.target.value);
+                clearError("quantityKg");
+              }}
+              disabled={isSubmitting}
+              placeholder={`e.g. ${formatNumber(minOrderKg)}`}
+              aria-invalid={Boolean(errors.quantityKg) || undefined}
+              aria-describedby={
+                errors.quantityKg ? "order-quantity-error" : "order-quantity-hint"
+              }
+              className="h-11 min-w-0 flex-1 rounded-xl px-3 text-center text-base font-semibold"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Increase quantity by 1 kg"
+              onClick={() => handleQuantityStep(1)}
+              disabled={!canIncreaseQuantity}
+              className={cn(
+                "h-11 w-11 shrink-0 rounded-xl text-lg font-semibold",
+                focusRing
+              )}
+            >
+              +
+            </Button>
+          </div>
           <p
             id="order-quantity-hint"
             className="mt-1.5 text-xs leading-5 text-muted-foreground"
@@ -456,6 +525,20 @@ export function BatchOrderForm({
               <dt className="text-muted-foreground">Delivery charge</dt>
               <dd className="font-semibold text-foreground">
                 {formatCurrency(summary.deliveryCharge)}
+              </dd>
+            </div>
+            {harvestDate ? (
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-muted-foreground">Harvest date</dt>
+                <dd className="font-medium text-foreground">
+                  {formatHarvestDate(harvestDate)}
+                </dd>
+              </div>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-muted-foreground">Delivery district</dt>
+              <dd className="font-medium text-foreground">
+                {district || "Select above"}
               </dd>
             </div>
             <div

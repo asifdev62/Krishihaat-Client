@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "cn";
+import { MyDistrictLink } from "@/components/harvest-calendar/my-district-link";
 import { StarRating } from "@/components/reviews/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -124,22 +125,28 @@ function LeafIcon({ className }: { className?: string }) {
   );
 }
 
-function buildCalendarHref(monthKey: string): string {
-  return `/harvest-calendar?month=${encodeURIComponent(monthKey)}`;
+function buildCalendarHref(monthKey: string, district?: string): string {
+  const query = new URLSearchParams({ month: monthKey });
+  if (district) {
+    query.set("district", district);
+  }
+  return `/harvest-calendar?${query.toString()}`;
 }
 
 function MonthNavLink({
   monthKey,
   direction,
   label,
+  district,
 }: {
   monthKey: string;
   direction: "prev" | "next";
   label: string;
+  district?: string;
 }) {
   return (
     <Link
-      href={buildCalendarHref(monthKey)}
+      href={buildCalendarHref(monthKey, district)}
       aria-label={label}
       className={cn(
         buttonVariants({ variant: "outline", size: "lg" }),
@@ -168,11 +175,15 @@ export default async function HarvestCalendarPage({
   const rawMonth = Array.isArray(rawSearchParams.month)
     ? rawSearchParams.month[0]
     : rawSearchParams.month;
+  const rawDistrict = Array.isArray(rawSearchParams.district)
+    ? rawSearchParams.district[0]
+    : rawSearchParams.district;
   const currentMonth = getCurrentMonthKey();
   const month = parseMonthKey(rawMonth) ?? currentMonth;
   const monthLabel = formatMonthLabel(month);
   const previousMonth = shiftMonthKey(month, -1);
   const nextMonth = shiftMonthKey(month, 1);
+  const currentNextMonth = shiftMonthKey(currentMonth, 1);
 
   let calendar: HarvestCalendarData | null = null;
   let errorMessage: string | null = null;
@@ -187,14 +198,25 @@ export default async function HarvestCalendarPage({
   }
 
   const batches = calendar?.batches ?? [];
-  const dayGroups = groupCalendarBatchesByDate(batches);
   const districtSummaries = summarizeCalendarByDistrict(batches);
-  const cropNames = new Set(batches.map((batch) => batch.cropName));
-  const totalAvailableKg = batches.reduce(
+  const requestedDistrict = rawDistrict?.trim() ?? "";
+  const activeDistrict = districtSummaries.some(
+    (summary) => summary.district === requestedDistrict
+  )
+    ? requestedDistrict
+    : "";
+  const visibleBatches = activeDistrict
+    ? batches.filter((batch) => batch.district.trim() === activeDistrict)
+    : batches;
+  const dayGroups = groupCalendarBatchesByDate(visibleBatches);
+  const cropNames = new Set(visibleBatches.map((batch) => batch.cropName));
+  const totalAvailableKg = visibleBatches.reduce(
     (total, batch) => total + Math.max(0, batch.availableKg),
     0
   );
   const isCurrentMonth = month === currentMonth;
+  const isNextCalendarMonth = nextMonth === currentNextMonth;
+  const districtNames = districtSummaries.map((summary) => summary.district);
 
   return (
     <main className="surface-page-hero relative overflow-hidden">
@@ -232,6 +254,7 @@ export default async function HarvestCalendarPage({
               monthKey={previousMonth}
               direction="prev"
               label={`Previous month: ${formatMonthLabel(previousMonth)}`}
+              district={activeDistrict || undefined}
             />
             <div className="min-w-0 px-2 text-center sm:min-w-44">
               <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
@@ -245,6 +268,7 @@ export default async function HarvestCalendarPage({
               monthKey={nextMonth}
               direction="next"
               label={`Next month: ${formatMonthLabel(nextMonth)}`}
+              district={activeDistrict || undefined}
             />
           </div>
 
@@ -268,6 +292,9 @@ export default async function HarvestCalendarPage({
               defaultValue={month}
               className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground shadow-xs focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
             />
+            {activeDistrict ? (
+              <input type="hidden" name="district" value={activeDistrict} />
+            ) : null}
             <button
               type="submit"
               className={cn(
@@ -278,20 +305,59 @@ export default async function HarvestCalendarPage({
             >
               Go
             </button>
-            {!isCurrentMonth ? (
-              <Link
-                href="/harvest-calendar"
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "lg" }),
-                  focusRing,
-                  "h-10 px-3 text-sm text-muted-foreground hover:text-primary"
-                )}
-              >
-                This month
-              </Link>
-            ) : null}
           </form>
         </section>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link
+            href={buildCalendarHref(
+              currentMonth,
+              activeDistrict || undefined
+            )}
+            aria-current={isCurrentMonth ? "true" : undefined}
+            className={cn(
+              "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+              isCurrentMonth
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-primary/25 hover:text-primary",
+              focusRing
+            )}
+          >
+            This month
+          </Link>
+          <Link
+            href={buildCalendarHref(
+              currentNextMonth,
+              activeDistrict || undefined
+            )}
+            aria-current={isNextCalendarMonth ? "true" : undefined}
+            className={cn(
+              "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+              isNextCalendarMonth
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-primary/25 hover:text-primary",
+              focusRing
+            )}
+          >
+            Next month
+          </Link>
+          <MyDistrictLink
+            month={month}
+            districts={districtNames}
+            activeDistrict={activeDistrict}
+          />
+          {activeDistrict ? (
+            <Link
+              href={buildCalendarHref(month)}
+              className={cn(
+                "inline-flex h-9 items-center rounded-full px-3 text-xs font-semibold text-primary underline-offset-4 transition-colors hover:underline",
+                focusRing
+              )}
+            >
+              Clear district filter
+            </Link>
+          ) : null}
+        </div>
 
         {errorMessage ? (
           <div
@@ -326,12 +392,16 @@ export default async function HarvestCalendarPage({
             <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
-                  label: "Open harvests",
-                  value: formatNumber(batches.length),
+                  label: activeDistrict
+                    ? `Open harvests in ${activeDistrict}`
+                    : "Open harvests",
+                  value: formatNumber(visibleBatches.length),
                 },
                 {
                   label: "Districts",
-                  value: formatNumber(districtSummaries.length),
+                  value: formatNumber(
+                    activeDistrict ? 1 : districtSummaries.length
+                  ),
                 },
                 {
                   label: "Crops in season",
@@ -395,6 +465,25 @@ export default async function HarvestCalendarPage({
             ) : (
               <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
                 <section aria-label={`Harvests in ${monthLabel}`} className="space-y-4">
+                  {activeDistrict ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/15 bg-secondary/50 px-4 py-3 text-sm">
+                      <p className="text-secondary-foreground">
+                        Showing harvests in{" "}
+                        <span className="font-semibold text-primary">
+                          {activeDistrict}
+                        </span>
+                      </p>
+                      <Link
+                        href={buildCalendarHref(month)}
+                        className={cn(
+                          "rounded-sm text-xs font-semibold text-primary underline-offset-4 hover:underline",
+                          focusRing
+                        )}
+                      >
+                        Show all districts
+                      </Link>
+                    </div>
+                  ) : null}
                   {dayGroups.map((group) => (
                     <div
                       key={group.dateKey}
@@ -428,7 +517,10 @@ export default async function HarvestCalendarPage({
                               <Link
                                 href={`/batches/${encodeURIComponent(batch._id)}`}
                                 className={cn(
-                                  "group flex flex-col gap-3 rounded-2xl border border-border/70 bg-background/70 p-3 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-sm sm:flex-row sm:items-center",
+                                  "group flex flex-col gap-3 rounded-2xl border border-border/70 p-3 transition-all sm:flex-row sm:items-center",
+                                  soldOut
+                                    ? "bg-muted/30 hover:border-border hover:bg-muted/45"
+                                    : "bg-background/70 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-card hover:shadow-sm",
                                   focusRing
                                 )}
                               >
@@ -513,8 +605,17 @@ export default async function HarvestCalendarPage({
                                         : `${formatKg(batch.availableKg)} available`}
                                     </p>
                                   </div>
-                                  <span className="text-xs font-semibold text-primary group-hover:underline">
-                                    View harvest
+                                  <span
+                                    className={cn(
+                                      "text-xs font-semibold",
+                                      soldOut
+                                        ? "text-muted-foreground"
+                                        : "text-primary group-hover:underline"
+                                    )}
+                                  >
+                                    {soldOut
+                                      ? "Sold out · view details"
+                                      : "View harvest"}
                                   </span>
                                 </div>
                               </Link>
@@ -538,35 +639,53 @@ export default async function HarvestCalendarPage({
                       Harvests by district
                     </h2>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      Where {monthLabel} harvests are coming from.
+                      Where {monthLabel} harvests are coming from. Tap a
+                      district to filter the list.
                     </p>
                     <ul className="mt-4 space-y-2.5">
-                      {districtSummaries.map((summary) => (
-                        <li
-                          key={summary.district}
-                          className="rounded-2xl border border-border/70 bg-background/70 p-3"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                              <PinIcon className="size-4 text-primary" />
-                              {summary.district}
-                            </p>
-                            <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-semibold text-primary">
-                              {summary.batchCount}{" "}
-                              {summary.batchCount === 1 ? "batch" : "batches"}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                            {summary.cropNames.slice(0, 4).join(", ")}
-                            {summary.cropNames.length > 4
-                              ? ` +${summary.cropNames.length - 4} more`
-                              : ""}
-                          </p>
-                          <p className="mt-1 text-xs font-medium text-primary">
-                            {formatKg(summary.totalAvailableKg)} available
-                          </p>
-                        </li>
-                      ))}
+                      {districtSummaries.map((summary) => {
+                        const isActive = activeDistrict === summary.district;
+
+                        return (
+                          <li key={summary.district}>
+                            <Link
+                              href={
+                                isActive
+                                  ? buildCalendarHref(month)
+                                  : buildCalendarHref(month, summary.district)
+                              }
+                              aria-current={isActive ? "true" : undefined}
+                              className={cn(
+                                "block rounded-2xl border p-3 transition-colors",
+                                isActive
+                                  ? "border-primary/35 bg-secondary/70 shadow-xs"
+                                  : "border-border/70 bg-background/70 hover:border-primary/25 hover:bg-card",
+                                focusRing
+                              )}
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                  <PinIcon className="size-4 text-primary" />
+                                  {summary.district}
+                                </p>
+                                <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-semibold text-primary">
+                                  {summary.batchCount}{" "}
+                                  {summary.batchCount === 1 ? "batch" : "batches"}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                                {summary.cropNames.slice(0, 4).join(", ")}
+                                {summary.cropNames.length > 4
+                                  ? ` +${summary.cropNames.length - 4} more`
+                                  : ""}
+                              </p>
+                              <p className="mt-1 text-xs font-medium text-primary">
+                                {formatKg(summary.totalAvailableKg)} available
+                              </p>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </section>
 

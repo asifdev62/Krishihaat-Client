@@ -388,7 +388,7 @@ export default async function BatchDetailsPage({
         <div className="absolute top-24 -left-32 size-[22rem] rounded-full bg-secondary/50 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto w-full max-w-(--container-page) px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+      <div className="relative mx-auto w-full max-w-(--container-page) px-4 py-8 pb-28 sm:px-6 sm:py-10 sm:pb-28 lg:px-8 lg:py-14 lg:pb-14">
         <nav
           aria-label="Breadcrumb"
           className="inline-flex max-w-full items-center rounded-full border border-border/70 bg-card/80 px-3.5 py-1.5 text-sm text-muted-foreground shadow-sm backdrop-blur"
@@ -506,7 +506,13 @@ export default async function BatchDetailsPage({
                   aria-hidden="true"
                   className="hidden h-4 w-px bg-border sm:block"
                 />
-                <span className="inline-flex items-center gap-2">
+                <Link
+                  href="#batch-reviews-heading"
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full transition-colors hover:text-primary",
+                    focusRing
+                  )}
+                >
                   <StarRating
                     value={reviewSummary.averageRating}
                     size="md"
@@ -514,11 +520,11 @@ export default async function BatchDetailsPage({
                   <span className="font-semibold text-foreground">
                     {reviewSummary.averageRating.toFixed(1)}
                   </span>
-                  <span>
-                    ({reviewSummary.totalReviews}{" "}
-                    {reviewSummary.totalReviews === 1 ? "review" : "reviews"})
+                  <span className="underline decoration-primary/30 underline-offset-4">
+                    {reviewSummary.totalReviews}{" "}
+                    {reviewSummary.totalReviews === 1 ? "review" : "reviews"}
                   </span>
-                </span>
+                </Link>
               </>
             ) : null}
           </div>
@@ -733,6 +739,7 @@ export default async function BatchDetailsPage({
                     deliveryCharge={batch.deliveryCharge}
                     minOrderKg={batch.minOrderKg}
                     availableKg={batch.availableKg}
+                    harvestDate={batch.harvestDate}
                   />
                 </div>
 
@@ -821,6 +828,38 @@ export default async function BatchDetailsPage({
             );
           })}
         </section>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/95 px-4 py-3 shadow-[0_-10px_30px_-14px_rgba(0,0,0,0.28)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex w-full max-w-(--container-page) items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[0.6rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              Price per kg
+            </p>
+            <p className="font-heading text-xl leading-tight font-semibold text-primary">
+              {formatCurrency(batch.pricePerKg)}
+            </p>
+          </div>
+          {availability.canOrder ? (
+            <Link
+              href="#batch-order-form"
+              className={cn(
+                buttonVariants({ variant: "default", size: "lg" }),
+                focusRing,
+                "h-11 flex-1 rounded-xl px-4 text-sm font-semibold shadow-lg shadow-primary/20 sm:flex-none sm:px-6"
+              )}
+            >
+              Pre-order Now
+            </Link>
+          ) : (
+            <span
+              role="status"
+              className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold text-muted-foreground sm:flex-none"
+            >
+              {soldOut ? "Sold Out" : statusLabels[batch.status]}
+            </span>
+          )}
+        </div>
       </div>
     </main>
   );

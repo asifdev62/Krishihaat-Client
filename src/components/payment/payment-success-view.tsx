@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "cn";
 import { toast } from "sonner";
+import { OrderTimeline } from "@/components/dashboard/order-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiClientError } from "@/lib/api-client";
@@ -14,6 +15,7 @@ import {
   formatHarvestDate,
   formatKg,
 } from "@/lib/batches";
+import { isOrderReviewable } from "@/lib/order-timeline";
 import {
   ORDER_STATUS_BADGE_CLASSES,
   ORDER_STATUS_LABELS,
@@ -161,6 +163,19 @@ function getOrderResultPresentation(order: Order): {
 }
 
 function OrderDetails({ order }: { order: Order }) {
+  const isPaidAndActive = order.paymentStatus === "paid" && order.status !== "cancelled";
+  const nextSteps = isPaidAndActive
+    ? [
+        "The farmer group prepares your harvest for packing.",
+        "Your order is dispatched and delivered on schedule.",
+        "Track updates in My Orders and leave a review after delivery.",
+      ]
+    : [
+        "Complete your payment from My Orders to confirm the pre-order.",
+        "The farmer group prepares your harvest after payment is confirmed.",
+        "Track every status update from My Orders.",
+      ];
+
   return (
     <>
       <div className="flex flex-col gap-4 rounded-xl border border-border/80 bg-muted/30 p-4 sm:flex-row sm:items-center">
@@ -203,6 +218,24 @@ function OrderDetails({ order }: { order: Order }) {
       <dl className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-border/80 p-4 sm:grid-cols-2 sm:p-5">
         <div className="min-w-0">
           <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            Order ID
+          </dt>
+          <dd className="mt-1 font-mono text-xs leading-5 break-all text-foreground sm:text-sm">
+            {order._id}
+          </dd>
+        </div>
+
+        <div className="min-w-0">
+          <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            Transaction ID
+          </dt>
+          <dd className="mt-1 font-mono text-xs leading-5 break-all text-foreground sm:text-sm">
+            {order.tranId || "—"}
+          </dd>
+        </div>
+
+        <div className="min-w-0">
+          <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
             Quantity
           </dt>
           <dd className="mt-1 text-sm font-semibold text-foreground">
@@ -216,15 +249,6 @@ function OrderDetails({ order }: { order: Order }) {
           </dt>
           <dd className="mt-1 text-sm font-semibold text-foreground">
             {formatCurrency(order.totalAmount)}
-          </dd>
-        </div>
-
-        <div className="min-w-0">
-          <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Transaction ID
-          </dt>
-          <dd className="mt-1 font-mono text-xs leading-5 break-all text-foreground sm:text-sm">
-            {order.tranId || "—"}
           </dd>
         </div>
 
@@ -263,7 +287,28 @@ function OrderDetails({ order }: { order: Order }) {
         </div>
       </dl>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <OrderTimeline order={order} className="mt-5" />
+
+      <div className="mt-5 rounded-xl border border-primary/15 bg-secondary/35 p-4">
+        <h3 className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          What happens next
+        </h3>
+        <ol className="mt-3 grid gap-2.5 text-sm leading-6 text-muted-foreground sm:grid-cols-3">
+          {nextSteps.map((step, index) => (
+            <li key={step} className="flex items-start gap-2.5">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[0.65rem] font-bold text-primary"
+              >
+                {index + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link
           href="/dashboard/user/orders"
           className={cn(
@@ -272,8 +317,20 @@ function OrderDetails({ order }: { order: Order }) {
             "h-11 w-full px-5 text-base sm:w-auto"
           )}
         >
-          My Orders
+          Track Order
         </Link>
+        {isOrderReviewable(order) ? (
+          <Link
+            href="/dashboard/user/orders"
+            className={cn(
+              buttonVariants({ variant: "secondary", size: "lg" }),
+              focusRing,
+              "h-11 w-full px-5 text-base sm:w-auto"
+            )}
+          >
+            Write a Review
+          </Link>
+        ) : null}
         {order.batchId ? (
           <Link
             href={`/batches/${encodeURIComponent(order.batchId)}`}
