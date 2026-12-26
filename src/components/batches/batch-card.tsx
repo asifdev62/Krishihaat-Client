@@ -11,6 +11,7 @@ import {
   formatCurrency,
   formatHarvestDate,
   formatKg,
+  getBatchProgressPercent,
   type Batch,
 } from "@/lib/batches";
 
@@ -88,6 +89,12 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
   const shouldReduceMotion = useReducedMotion();
   const reduceMotion = shouldReduceMotion === true;
   const soldOut = batch.availableKg <= 0;
+  const reservedPercent =
+    batch.totalKg > 0
+      ? Math.round(
+          100 - getBatchProgressPercent(batch.availableKg, batch.totalKg)
+        )
+      : 0;
   const detailsHref = `/batches/${batch._id}`;
   const imageAlt = `${batch.title} — ${batch.cropName} harvest from ${batch.farmName}, ${batch.district}`;
 
@@ -140,6 +147,10 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
             >
               Sold Out
             </Badge>
+          ) : reservedPercent > 0 ? (
+            <span className="absolute bottom-2 left-2 inline-flex h-5 items-center rounded-full bg-primary/90 px-2 text-[0.6rem] font-semibold text-primary-foreground shadow-sm backdrop-blur-sm">
+              {reservedPercent}% reserved
+            </span>
           ) : null}
         </div>
 

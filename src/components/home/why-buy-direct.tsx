@@ -10,22 +10,22 @@ const trustPoints = [
   {
     title: "Fair prices, fewer middlemen",
     description:
-      "Buyers pay for the harvest directly from the farmer group, so more of the value stays with the people who grow the food.",
+      "Buyers pay the farmer group directly, so more of the value stays with the people who grow the food.",
   },
   {
     title: "Know where your food comes from",
     description:
-      "Every batch lists the farm, operator, district and expected harvest date, so you can trace your produce back to the source.",
+      "Every batch lists the farm, operator, district and expected harvest date for full traceability.",
   },
   {
     title: "Fresh after harvest",
     description:
-      "Pre-orders tell farmers what to pick and when to dispatch, so produce is harvested for real demand instead of sitting in storage.",
+      "Pre-orders tell farmers what to pick and when to dispatch, so produce is harvested for real demand.",
   },
   {
     title: "Predictable income for farmers",
     description:
-      "Farmer groups see demand before harvest and receive confirmed orders, making it easier to plan labour, packing and delivery.",
+      "Farmer groups see demand before harvest and receive confirmed orders to plan labour, packing and delivery.",
   },
 ] as const;
 
@@ -47,13 +47,36 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+function LeafIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path
+        d="M20.5 3.5C12.8 4 7.4 7.4 6.2 13.3c-.4 2.1.2 3.9 1.4 5.1 1.3 1.3 3.1 1.8 5.1 1.2 6.2-1.6 8.6-7.3 7.8-16.1Z"
+        fill="currentColor"
+      />
+      <path
+        d="M5 20c2.8-4.3 6.6-7.2 11.5-9.3"
+        stroke="var(--secondary)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function WhyBuyDirect() {
   return (
     <section
       aria-labelledby="why-direct-heading"
       className="border-b border-border bg-background"
     >
-      <div className="mx-auto grid w-full max-w-(--container-page) gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-24">
+      <div className="mx-auto grid w-full max-w-(--container-page) gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:items-center lg:gap-12 lg:px-8 lg:py-20">
         <div className="relative order-2 lg:order-1">
           <div
             aria-hidden="true"
@@ -65,9 +88,30 @@ export function WhyBuyDirect() {
               alt="Aerial view of lush green farmland with greenhouse clusters and crop fields"
               width={736}
               height={736}
-              sizes="(min-width: 1024px) 46vw, 100vw"
+              sizes="(min-width: 1024px) 42vw, 100vw"
               className="h-auto w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/40 via-transparent to-transparent"
+            />
+
+            <div className="absolute right-4 bottom-4 left-4 flex items-center gap-3 rounded-2xl border border-background/60 bg-background/92 p-3.5 shadow-lg shadow-primary/15 backdrop-blur-md sm:right-auto sm:left-4 sm:max-w-xs">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"
+              >
+                <LeafIcon className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">
+                  Direct from farmer groups
+                </p>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                  Shorter supply chain · fresher produce
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -83,16 +127,16 @@ export function WhyBuyDirect() {
             Why Buy Directly From Farmers?
           </h2>
 
-          <p className="mt-3 text-base leading-7 text-muted-foreground">
+          <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">
             When buyers and farmer groups trade directly, fresh produce travels
             a shorter path from the field to your kitchen.
           </p>
 
-          <ul className="mt-7 space-y-3">
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
             {trustPoints.map((point) => (
               <li
                 key={point.title}
-                className="group flex gap-3.5 rounded-xl px-1 py-1.5 transition-colors duration-200 hover:bg-secondary/35"
+                className="group flex gap-3 rounded-2xl border border-border/70 bg-muted/30 p-4 transition-all duration-200 hover:border-primary/20 hover:bg-card hover:shadow-sm"
               >
                 <span
                   aria-hidden="true"
@@ -100,11 +144,11 @@ export function WhyBuyDirect() {
                 >
                   <CheckIcon className="size-4" />
                 </span>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
+                <div className="min-w-0">
+                  <h3 className="text-sm leading-snug font-semibold text-foreground">
                     {point.title}
                   </h3>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     {point.description}
                   </p>
                 </div>
@@ -112,13 +156,13 @@ export function WhyBuyDirect() {
             ))}
           </ul>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/batches"
               className={cn(
                 buttonVariants({ variant: "default", size: "lg" }),
                 focusRing,
-                "h-11 px-5 text-base"
+                "h-10 px-4 text-sm"
               )}
             >
               Explore Open Harvests
@@ -128,7 +172,7 @@ export function WhyBuyDirect() {
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 focusRing,
-                "h-11 px-5 text-base"
+                "h-10 px-4 text-sm"
               )}
             >
               Learn About KrishiHaat

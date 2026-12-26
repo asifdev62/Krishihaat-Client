@@ -109,33 +109,33 @@ function CropCard({ crop }: { crop: CropOption }) {
       aria-label={`Explore ${crop.name} harvests${
         crop.category ? ` in ${crop.category}` : ""
       }`}
-      className={cn("group block h-full rounded-2xl", focusRing)}
+      className={cn("group block h-full rounded-xl", focusRing)}
     >
-      <Card className="h-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-md">
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <Card className="h-full gap-0 overflow-hidden rounded-xl border border-border/80 bg-card p-0 shadow-sm ring-0 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/25 group-hover:shadow-md">
+        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
           <CropThumbnail
             image={crop.image}
             className="size-full rounded-none transition-transform duration-500 group-hover:scale-105"
           />
           <Badge
             variant="secondary"
-            className="absolute top-3 left-3 h-6 border border-border/60 bg-background/90 px-2.5 text-[0.68rem] font-semibold tracking-[0.12em] text-primary uppercase shadow-sm backdrop-blur-sm"
+            className="absolute top-2 left-2 h-5 border border-border/60 bg-background/90 px-2 text-[0.6rem] font-semibold tracking-[0.1em] text-primary uppercase shadow-sm backdrop-blur-sm"
           >
             {category}
           </Badge>
         </div>
 
-        <CardContent className="flex flex-1 flex-col p-5">
-          <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+        <CardContent className="flex flex-1 flex-col p-4">
+          <p className="text-[0.6rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
             Crop
           </p>
-          <CardTitle className="mt-1.5 font-heading text-xl leading-snug font-semibold tracking-tight text-primary">
+          <CardTitle className="mt-1 font-heading text-lg leading-snug font-semibold tracking-tight text-primary">
             {crop.name}
           </CardTitle>
-          <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             {crop.season ? `Season: ${crop.season}` : "Season: Not specified"}
           </p>
-          <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-semibold text-primary">
+          <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-xs font-semibold text-primary">
             Explore harvests
             <ArrowIcon className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </span>
@@ -152,21 +152,21 @@ export function FeaturedCropsSkeleton() {
       aria-busy="true"
       className="border-b border-border bg-background"
     >
-      <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="mx-auto w-full max-w-(--container-page) px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <SectionHeading />
         <div
           aria-hidden="true"
-          className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
+          className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5"
         >
           {Array.from({ length: FEATURED_CROPS_SKELETON_COUNT }, (_, index) => (
             <Card
               key={index}
-              className="h-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-0 ring-0"
+              className="h-full gap-0 overflow-hidden rounded-xl border border-border/80 bg-card p-0 ring-0"
             >
-              <div className="aspect-[4/3] w-full animate-pulse bg-muted" />
-              <CardContent className="flex flex-1 flex-col p-5">
-                <div className="h-3 w-12 animate-pulse rounded bg-muted" />
-                <div className="mt-2 h-6 w-4/5 animate-pulse rounded bg-muted" />
+              <div className="aspect-[16/10] w-full animate-pulse bg-muted" />
+              <CardContent className="flex flex-1 flex-col p-4">
+                <div className="h-2.5 w-12 animate-pulse rounded bg-muted" />
+                <div className="mt-2 h-5 w-4/5 animate-pulse rounded bg-muted" />
               </CardContent>
             </Card>
           ))}
@@ -197,13 +197,13 @@ export async function FeaturedCrops() {
       aria-labelledby="featured-crops-heading"
       className="border-b border-border bg-background"
     >
-      <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="mx-auto w-full max-w-(--container-page) px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <SectionHeading />
 
         {errorMessage ? (
           <div
             role="alert"
-            className="mt-10 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-8 text-center sm:px-8"
+            className="mt-7 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-8 text-center sm:px-8"
           >
             <h3 className="font-heading text-xl font-semibold text-foreground">
               We couldn&apos;t load the crop catalogue
@@ -226,7 +226,7 @@ export async function FeaturedCrops() {
             </div>
           </div>
         ) : crops.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-border bg-card px-5 py-12 text-center shadow-sm sm:px-8">
+          <div className="mt-7 rounded-2xl border border-border bg-card px-5 py-10 text-center shadow-sm sm:px-8">
             <span
               aria-hidden="true"
               className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary"
@@ -258,7 +258,7 @@ export async function FeaturedCrops() {
             <p
               role="status"
               aria-live="polite"
-              className="mt-8 flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground"
+              className="mt-6 flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground"
             >
               <span className="inline-flex h-6 items-center rounded-full border border-border bg-card px-2.5 text-xs font-semibold text-primary shadow-xs">
                 {crops.length}
@@ -268,7 +268,7 @@ export async function FeaturedCrops() {
                 the catalogue.
               </span>
             </p>
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
               {crops.map((crop) => (
                 <CropCard key={crop._id} crop={crop} />
               ))}

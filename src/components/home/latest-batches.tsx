@@ -84,9 +84,9 @@ export function LatestBatchesSkeleton() {
       aria-busy="true"
       className="border-b border-border bg-background"
     >
-      <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="mx-auto w-full max-w-(--container-page) px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <SectionHeading />
-        <div className="mt-10">
+        <div className="mt-7">
           <BatchGridSkeleton count={HOME_LATEST_BATCHES_LIMIT} />
         </div>
       </div>
@@ -116,13 +116,13 @@ export async function LatestBatches() {
       aria-labelledby="latest-batches-heading"
       className="border-b border-border bg-background"
     >
-      <div className="mx-auto w-full max-w-(--container-page) px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="mx-auto w-full max-w-(--container-page) px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <SectionHeading />
 
         {errorMessage ? (
           <div
             role="alert"
-            className="mt-10 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-8 text-center sm:px-8"
+            className="mt-7 rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-8 text-center sm:px-8"
           >
             <h3 className="font-heading text-xl font-semibold text-foreground">
               We couldn&apos;t load the latest harvests
@@ -145,7 +145,7 @@ export async function LatestBatches() {
             </div>
           </div>
         ) : !data || data.batches.length === 0 ? (
-          <div className="card-surface mt-10 rounded-2xl border border-border px-5 py-12 text-center shadow-sm sm:px-8">
+          <div className="card-surface mt-7 rounded-2xl border border-border px-5 py-10 text-center shadow-sm sm:px-8">
             <span
               aria-hidden="true"
               className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-primary/15 bg-secondary text-primary shadow-xs"
@@ -184,7 +184,7 @@ export async function LatestBatches() {
             </div>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {data.batches.map((batch, index) => (
               <BatchCard
                 key={batch._id}
