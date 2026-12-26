@@ -13,6 +13,7 @@ type ConfirmActionDialogProps = {
   title: string;
   description: string;
   confirmLabel: string;
+  pendingLabel?: string;
   cancelLabel?: string;
   tone?: "default" | "destructive";
   isPending?: boolean;
@@ -26,6 +27,7 @@ export function ConfirmActionDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel = "Working...",
   cancelLabel = "Cancel",
   tone = "default",
   isPending = false,
@@ -87,7 +89,7 @@ export function ConfirmActionDialog({
                       aria-hidden="true"
                       className="size-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
                     />
-                    Working...
+                    {pendingLabel}
                   </>
                 ) : (
                   confirmLabel
