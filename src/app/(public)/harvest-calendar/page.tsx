@@ -215,7 +215,7 @@ export default async function HarvestCalendarPage({
     0
   );
   const isCurrentMonth = month === currentMonth;
-  const isNextCalendarMonth = nextMonth === currentNextMonth;
+  const isNextCalendarMonth = month === currentNextMonth;
   const districtNames = districtSummaries.map((summary) => summary.district);
 
   return (
