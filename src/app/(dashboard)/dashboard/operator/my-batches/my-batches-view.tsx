@@ -205,132 +205,15 @@ function BatchesContent({
           }
         />
       ) : (
-        <>
-          <section
-            aria-label="Batches table"
-            className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[80rem] border-collapse text-left text-sm">
-                <caption className="sr-only">
-                  Your harvest batches with image, title, crop, harvest date,
-                  sold and total quantity, price per kg, status and actions
-                </caption>
-                <thead className="bg-muted/50 text-[0.68rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                  <tr>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Batch
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Crop
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Harvest date
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Sold / Total
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Price per kg
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Status
-                    </th>
-                    <th scope="col" className="px-5 py-3.5 font-semibold">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBatches.map((batch) => {
-                    const soldKg = getOperatorBatchSoldKg(batch);
-                    const detailHref = `/dashboard/operator/my-batches/${encodeURIComponent(
-                      batch._id
-                    )}`;
-
-                    return (
-                      <tr
-                        key={batch._id}
-                        className="border-t border-border/80 align-top transition-colors hover:bg-muted/20"
-                      >
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <BatchThumbnail
-                              image={batch.image}
-                              className="size-14"
-                            />
-                            <div className="min-w-0">
-                              <Link
-                                href={detailHref}
-                                className={cn(
-                                  "max-w-[15rem] rounded-sm font-semibold break-words text-foreground decoration-primary/40 underline-offset-4 transition-colors hover:text-primary hover:underline",
-                                  focusRing
-                                )}
-                              >
-                                {batch.title}
-                              </Link>
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                Created {formatOperatorDate(batch.createdAt)}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4">
-                          <p className="font-medium text-foreground">
-                            {batch.cropName || "Uncategorised crop"}
-                          </p>
-                          {batch.category ? (
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {batch.category}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
-                          {formatHarvestDate(batch.harvestDate)}
-                        </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <p className="font-semibold text-foreground">
-                            {formatKg(soldKg)} / {formatKg(batch.totalKg)}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Available: {formatKg(batch.availableKg)}
-                          </p>
-                        </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <p className="font-semibold text-foreground">
-                            {formatCurrency(batch.pricePerKg)}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            per kg
-                          </p>
-                        </td>
-                        <td className="px-5 py-4">
-                          <BatchStatusBadge status={batch.status} />
-                        </td>
-                        <td className="min-w-[16rem] px-5 py-4">
-                          <BatchActions
-                            batch={batch}
-                            onChanged={onChanged}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section aria-label="Batches list" className="lg:hidden">
-            <ul className="space-y-4">
-              {filteredBatches.map((batch) => (
-                <li key={batch._id}>
-                  <BatchCard batch={batch} onChanged={onChanged} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
+        <section aria-label="Batches list">
+          <ul className="space-y-4">
+            {filteredBatches.map((batch) => (
+              <li key={batch._id}>
+                <BatchCard batch={batch} onChanged={onChanged} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
@@ -353,11 +236,11 @@ function BatchCard({
   )}`;
 
   return (
-    <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row">
+    <article className="card-surface overflow-hidden rounded-2xl border border-border/80 shadow-sm transition-shadow hover:shadow-md hover:shadow-primary/5">
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:gap-5 sm:p-5">
         <BatchThumbnail
           image={batch.image}
-          className="h-36 w-full sm:size-28"
+          className="h-40 w-full sm:h-32 sm:w-40"
         />
 
         <div className="min-w-0 flex-1 space-y-4">
@@ -370,7 +253,7 @@ function BatchCard({
                   {batch.category ? ` · ${batch.category}` : ""}
                 </span>
               </div>
-              <h2 className="mt-2 font-heading text-xl font-semibold tracking-tight text-primary">
+              <h2 className="mt-2 font-heading text-xl leading-snug font-semibold tracking-tight text-primary">
                 <Link
                   href={detailHref}
                   className={cn(
@@ -386,44 +269,46 @@ function BatchCard({
               </p>
             </div>
 
-            <div className="shrink-0 sm:text-right">
-              <p className="font-heading text-xl font-semibold tracking-tight text-primary">
+            <div className="shrink-0 self-start rounded-2xl border border-primary/15 bg-secondary/50 px-4 py-2.5 sm:text-right">
+              <p className="font-heading text-2xl leading-none font-semibold tracking-tight text-primary">
                 {formatCurrency(batch.pricePerKg)}
               </p>
-              <p className="text-xs text-muted-foreground">per kg</p>
+              <p className="mt-1 text-[0.65rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                per kg
+              </p>
             </div>
           </div>
 
-          <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-border/60 bg-muted/25 p-3.5 text-sm sm:grid-cols-4">
+            <div className="min-w-0">
+              <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 District
               </dt>
-              <dd className="mt-0.5 font-medium text-foreground">
+              <dd className="mt-1 font-medium text-foreground">
                 {batch.district || "—"}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="min-w-0">
+              <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 Harvest date
               </dt>
-              <dd className="mt-0.5 font-medium text-foreground">
+              <dd className="mt-1 font-medium text-foreground">
                 {formatHarvestDate(batch.harvestDate)}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="min-w-0">
+              <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 Minimum order
               </dt>
-              <dd className="mt-0.5 font-medium text-foreground">
+              <dd className="mt-1 font-medium text-foreground">
                 {formatKg(batch.minOrderKg)}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="min-w-0">
+              <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 Delivery charge
               </dt>
-              <dd className="mt-0.5 font-medium text-foreground">
+              <dd className="mt-1 font-medium text-foreground">
                 {formatCurrency(batch.deliveryCharge)}
               </dd>
             </div>
@@ -432,9 +317,17 @@ function BatchCard({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>
-                Sold / Total: {formatKg(soldKg)} / {formatKg(batch.totalKg)}
+                Sold / Total:{" "}
+                <span className="font-semibold text-foreground">
+                  {formatKg(soldKg)} / {formatKg(batch.totalKg)}
+                </span>
               </span>
-              <span>Available: {formatKg(batch.availableKg)}</span>
+              <span>
+                Available:{" "}
+                <span className="font-semibold text-primary">
+                  {formatKg(batch.availableKg)}
+                </span>
+              </span>
             </div>
             <div
               role="progressbar"
@@ -450,9 +343,14 @@ function BatchCard({
               />
             </div>
           </div>
-
-          <BatchActions batch={batch} onChanged={onChanged} />
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-border/70 bg-muted/20 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          Batch actions
+        </p>
+        <BatchActions batch={batch} onChanged={onChanged} />
       </div>
     </article>
   );

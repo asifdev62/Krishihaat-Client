@@ -23,7 +23,7 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const actionButtonClassName = cn(
-  "h-9 px-3 text-sm",
+  "h-9 rounded-xl px-3.5 text-xs font-semibold sm:text-sm",
   focusRing
 );
 
@@ -55,8 +55,14 @@ export function BatchActions({
   const pendingRef = useRef(false);
 
   const transitions = getBatchTransitionActions(batch.status);
+  const primaryTransitions = transitions.filter((action) => !action.destructive);
+  const destructiveTransitions = transitions.filter(
+    (action) => action.destructive
+  );
   const editable = canEditBatch(batch.status);
   const deletable = canDeleteBatch(batch.status);
+  const showDestructiveGroup =
+    destructiveTransitions.length > 0 || deletable;
 
   const confirmContent =
     confirmTarget?.kind === "status"
@@ -141,6 +147,25 @@ export function BatchActions({
           </Link>
         ) : null}
 
+        {primaryTransitions.map((action) => (
+          <Button
+            key={action.target}
+            type="button"
+            variant="default"
+            size="lg"
+            onClick={() => {
+              setActionError(null);
+              setConfirmTarget({ kind: "status", action });
+            }}
+            className={cn(
+              actionButtonClassName,
+              "shadow-md shadow-primary/20"
+            )}
+          >
+            {action.buttonLabel}
+          </Button>
+        ))}
+
         {editable ? (
           <Button
             type="button"
@@ -156,35 +181,39 @@ export function BatchActions({
           </Button>
         ) : null}
 
-        {transitions.map((action) => (
-          <Button
-            key={action.target}
-            type="button"
-            variant={action.destructive ? "destructive" : "default"}
-            size="lg"
-            onClick={() => {
-              setActionError(null);
-              setConfirmTarget({ kind: "status", action });
-            }}
-            className={actionButtonClassName}
-          >
-            {action.buttonLabel}
-          </Button>
-        ))}
+        {showDestructiveGroup ? (
+          <div className="flex flex-wrap items-center gap-2 sm:ml-1 sm:border-l sm:border-border/80 sm:pl-3">
+            {destructiveTransitions.map((action) => (
+              <Button
+                key={action.target}
+                type="button"
+                variant="destructive"
+                size="lg"
+                onClick={() => {
+                  setActionError(null);
+                  setConfirmTarget({ kind: "status", action });
+                }}
+                className={actionButtonClassName}
+              >
+                {action.buttonLabel}
+              </Button>
+            ))}
 
-        {deletable ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            onClick={() => {
-              setActionError(null);
-              setConfirmTarget({ kind: "delete" });
-            }}
-            className={actionButtonClassName}
-          >
-            Delete Batch
-          </Button>
+            {deletable ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="lg"
+                onClick={() => {
+                  setActionError(null);
+                  setConfirmTarget({ kind: "delete" });
+                }}
+                className={actionButtonClassName}
+              >
+                Delete Batch
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
