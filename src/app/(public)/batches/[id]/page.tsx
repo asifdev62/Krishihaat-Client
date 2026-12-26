@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "cn";
 import { BatchOrderAction } from "@/components/batches/batch-order-action";
+import { BatchReviewsSection } from "@/components/batches/batch-reviews-section";
+import { StarRating } from "@/components/reviews/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +22,8 @@ import {
   type Batch,
   type BatchStatus,
 } from "@/lib/batches";
+import { getBatchReviews } from "@/lib/reviews-api";
+import type { BatchReviewsData } from "@/lib/reviews";
 
 export const metadata: Metadata = {
   title: "Harvest Details | KrishiHaat",
@@ -362,6 +366,17 @@ export default async function BatchDetailsPage({
   const imageAlt = `${batch.title} — ${batch.cropName} harvest from ${batch.farmName}, ${batch.district}`;
   const isOpenForOrder = batch.status === "open" && !soldOut;
 
+  let batchReviews: BatchReviewsData = {
+    reviews: [],
+    summary: { averageRating: 0, totalReviews: 0 },
+  };
+  try {
+    batchReviews = await getBatchReviews(batch._id);
+  } catch {
+    // Reviews are supplementary; the harvest page still renders without them.
+  }
+  const reviewSummary = batchReviews.summary;
+
   return (
     <main className="surface-page-hero relative overflow-hidden">
       <div
@@ -485,6 +500,27 @@ export default async function BatchDetailsPage({
               <CalendarIcon className="size-4 shrink-0 text-primary" />
               Harvests {formatHarvestDate(batch.harvestDate)}
             </span>
+            {reviewSummary.totalReviews > 0 ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-4 w-px bg-border sm:block"
+                />
+                <span className="inline-flex items-center gap-2">
+                  <StarRating
+                    value={reviewSummary.averageRating}
+                    size="md"
+                  />
+                  <span className="font-semibold text-foreground">
+                    {reviewSummary.averageRating.toFixed(1)}
+                  </span>
+                  <span>
+                    ({reviewSummary.totalReviews}{" "}
+                    {reviewSummary.totalReviews === 1 ? "review" : "reviews"})
+                  </span>
+                </span>
+              </>
+            ) : null}
           </div>
         </header>
 
@@ -755,6 +791,8 @@ export default async function BatchDetailsPage({
             </Card>
           </aside>
         </div>
+
+        <BatchReviewsSection data={batchReviews} farmName={batch.farmName} />
 
         <section
           aria-label="KrishiHaat buyer protection"

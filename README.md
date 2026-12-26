@@ -103,8 +103,10 @@ Public sign-up only supports buyer and operator accounts. An administrator accou
   - Filters for crop category and district.
   - Sorting by newest first, price ascending, price descending, and soonest harvest date.
   - Pagination at 9 batches per page.
+- **Harvest calendar (`/harvest-calendar`)**: month-by-month view of open harvests grouped by harvest date, with prev/next and month-picker navigation, district summaries, crop/quantity stats, and links to each batch.
 - **Batch details (`/batches/[id]`)**:
   - Crop, farm/operator, district, harvest date, available quantity, price per kilogram, minimum order quantity, delivery charge, and batch status.
+  - Average rating and buyer reviews for the batch, with a star-rating summary.
   - Responsive availability and sold-progress display.
   - Role-aware order area: guests are prompted to sign in, buyers can submit a pre-order, and non-buyer roles are directed away from ordering.
 
@@ -125,7 +127,8 @@ Public sign-up only supports buyer and operator accounts. An administrator accou
 - Canonical authentication routes are `/login` and `/register`. The legacy `/sign-in` and `/sign-up` routes redirect to them while preserving the `redirect` query parameter.
 - A shared profile page at `/dashboard/profile` allows signed-in users to update their name, photo, phone, district, address, and farm name. Email, role, and verification status are not editable from the profile form.
 - Profile photos can be uploaded directly from the profile page: the **Upload photo** button sends the selected JPEG, PNG, or WebP file (up to 5 MB) to the authenticated `POST /api/profile/image` route, which stores it in Cloudinary, updates the Better Auth user record, and refreshes the navbar and dashboard top bar without logging out. A photo URL field remains available as an alternative.
-- Password reset, change-password screens, and notification/email flows are not currently implemented.
+- In-app order and payment notifications appear in the navbar/dashboard notification bell with unread counts, mark-read, and mark-all-read. Optional email delivery is handled by the backend when Resend is configured.
+- Password reset and change-password screens are not currently implemented.
 
 ### Operator Registration and Admin Verification
 
@@ -155,7 +158,10 @@ Business rules enforced by the backend and reflected in the UI:
 ### Buyer Orders and Payment History
 
 - **Buyer overview (`/dashboard/user`)**: total orders, active orders (`confirmed` or `dispatched`), total kilograms purchased across paid orders, and total amount spent across paid orders.
-- **My orders (`/dashboard/user/orders`)**: order list with client-side status filters for all, confirmed, dispatched, delivered, cancelled, and failed orders.
+- **My orders (`/dashboard/user/orders`)**: order list with client-side status filters for all, pending, confirmed, dispatched, delivered, cancelled, and failed orders.
+  - Expandable **Track Order** timeline showing each status change and timestamp.
+  - Unpaid pending/failed orders can reopen SSLCommerz checkout with **Pay Now**; unpaid pending orders can be cancelled after confirmation.
+  - Delivered paid orders can be reviewed with a 1–5 star rating and comment.
 - **Payment history (`/dashboard/user/payments`)**: payment records showing crop/batch, amount, transaction ID, payment method when supplied by the gateway, status (`VALID`, `FAILED`, `CANCELLED`), and date.
 - **Order creation**: the buyer selects a quantity on a batch detail page and provides phone, delivery district, and delivery address. The backend calculates the subtotal, delivery charge, total, transaction ID, and payment initialization; the browser only redirects to the returned gateway URL.
 - **Payment result pages**:

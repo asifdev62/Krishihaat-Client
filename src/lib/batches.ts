@@ -60,6 +60,8 @@ export type Batch = {
   operatorName: string;
   operatorEmail: string;
   farmName: string;
+  averageRating?: number;
+  totalReviews?: number;
   createdAt: string;
 };
 
@@ -264,6 +266,8 @@ export function normalizeBatch(raw: unknown): Batch {
     operatorName: batchString(raw.operatorName),
     operatorEmail: batchString(raw.operatorEmail),
     farmName: batchString(raw.farmName),
+    averageRating: Math.max(0, Math.min(5, batchNumber(raw.averageRating))),
+    totalReviews: Math.max(0, batchNumber(raw.totalReviews)),
     createdAt: batchString(raw.createdAt),
   };
 }

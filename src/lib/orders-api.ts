@@ -38,17 +38,7 @@ function isSafeGatewayUrl(value: string): boolean {
  * Only checkout-owned fields are sent; pricing, buyer identity, transaction ID
  * and payment state are derived by the backend.
  */
-export async function createOrder(
-  payload: CreateOrderPayload
-): Promise<CreateOrderResult> {
-  const response = await apiClient.post<ApiEnvelope<unknown>>(
-    "/api/orders",
-    payload,
-    { auth: true }
-  );
-
-  const data = response?.data;
-
+function parsePaymentInitialization(data: unknown): CreateOrderResult {
   if (!isRecord(data)) {
     throw new Error("The order API returned an unexpected response.");
   }
@@ -69,6 +59,49 @@ export async function createOrder(
     order: normalizeOrder(data.order),
     gatewayPageUrl,
   };
+}
+
+export async function createOrder(
+  payload: CreateOrderPayload
+): Promise<CreateOrderResult> {
+  const response = await apiClient.post<ApiEnvelope<unknown>>(
+    "/api/orders",
+    payload,
+    { auth: true }
+  );
+
+  return parsePaymentInitialization(response?.data);
+}
+
+/**
+ * Re-initialize SSLCommerz checkout for the buyer's own unpaid pending or
+ * failed order. The backend validates ownership, stock and harvest date.
+ */
+export async function payOrder(orderId: string): Promise<CreateOrderResult> {
+  const response = await apiClient.post<ApiEnvelope<unknown>>(
+    `/api/orders/${encodeURIComponent(orderId)}/pay`,
+    undefined,
+    { auth: true }
+  );
+
+  return parsePaymentInitialization(response?.data);
+}
+
+/**
+ * Cancel one of the buyer's own unpaid pending orders.
+ */
+export async function cancelOrder(orderId: string): Promise<Order> {
+  const response = await apiClient.post<ApiEnvelope<unknown>>(
+    `/api/orders/${encodeURIComponent(orderId)}/cancel`,
+    undefined,
+    { auth: true }
+  );
+
+  if (!isRecord(response?.data)) {
+    throw new Error("The order API returned an unexpected response.");
+  }
+
+  return normalizeOrder(response.data);
 }
 
 export async function getOrderById(orderId: string): Promise<Order> {

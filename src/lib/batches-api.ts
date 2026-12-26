@@ -93,3 +93,33 @@ export async function getBatchById(id: string): Promise<Batch> {
 
   return normalizeBatch(response.data);
 }
+
+export type HarvestCalendarData = {
+  month: string;
+  batches: Batch[];
+};
+
+export async function getHarvestCalendar(
+  month: string
+): Promise<HarvestCalendarData> {
+  await connection();
+
+  const response = await apiClient.get<ApiEnvelope<unknown>>(
+    "/api/batches/calendar",
+    {
+      query: { month },
+      cache: "no-store",
+    }
+  );
+
+  const data = response?.data;
+
+  if (!isRecord(data) || !Array.isArray(data.batches)) {
+    throw new Error("The harvest calendar API returned an unexpected response.");
+  }
+
+  return {
+    month: typeof data.month === "string" ? data.month : month,
+    batches: data.batches.map(normalizeBatch),
+  };
+}

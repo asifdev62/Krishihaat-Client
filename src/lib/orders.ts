@@ -13,6 +13,12 @@ export const PAYMENT_STATUSES = ["unpaid", "paid", "refund_pending"] as const;
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export type OrderStatusHistoryEntry = {
+  status: OrderStatus;
+  changedAt: string;
+  note?: string;
+};
+
 export type Order = {
   _id: string;
   batchId: string;
@@ -34,6 +40,7 @@ export type Order = {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   tranId: string;
+  statusHistory?: OrderStatusHistoryEntry[];
   createdAt: string;
 };
 
@@ -120,6 +127,41 @@ function toIdString(value: unknown): string {
  * Normalize an order payload returned by the backend into the shape used by
  * the buyer-facing payment result pages.
  */
+export function normalizeOrderStatusHistory(
+  raw: unknown
+): OrderStatusHistoryEntry[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const entries: OrderStatusHistoryEntry[] = [];
+
+  for (const item of raw) {
+    if (!isRecord(item) || !isOrderStatus(item.status)) {
+      continue;
+    }
+
+    const changedAt = asString(item.changedAt);
+    if (!changedAt) {
+      continue;
+    }
+
+    const entry: OrderStatusHistoryEntry = {
+      status: item.status,
+      changedAt,
+    };
+
+    const note = asString(item.note).trim();
+    if (note) {
+      entry.note = note;
+    }
+
+    entries.push(entry);
+  }
+
+  return entries;
+}
+
 export function normalizeOrder(raw: unknown): Order {
   if (!isRecord(raw)) {
     throw new Error("The order API returned an unexpected response.");
@@ -154,6 +196,7 @@ export function normalizeOrder(raw: unknown): Order {
       ? raw.paymentStatus
       : "unpaid",
     tranId: asString(raw.tranId),
+    statusHistory: normalizeOrderStatusHistory(raw.statusHistory),
     createdAt: asString(raw.createdAt),
   };
 }

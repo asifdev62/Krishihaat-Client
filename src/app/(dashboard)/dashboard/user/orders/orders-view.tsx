@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { cn } from "cn";
+import { toast } from "sonner";
 import {
   OrderPaymentStatusBadge,
   OrderStatusBadge,
@@ -13,21 +14,37 @@ import {
   DashboardPageHeader,
   DashboardStatePanel,
 } from "@/components/dashboard/dashboard-ui";
+import { OrderTimeline } from "@/components/dashboard/order-timeline";
 import { useDashboardResource } from "@/components/dashboard/use-dashboard-resource";
+import { ConfirmActionDialog } from "@/components/operator/confirm-action-dialog";
+import { ReviewForm } from "@/components/reviews/review-form";
+import { StarRating } from "@/components/reviews/star-rating";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   formatCurrency,
   formatHarvestDate,
   formatKg,
 } from "@/lib/batches";
+import {
+  isOrderCancellable,
+  isOrderPayable,
+  isOrderReviewable,
+} from "@/lib/order-timeline";
 import type { Order } from "@/lib/orders";
-import { getMyOrders } from "@/lib/orders-api";
+import {
+  cancelOrder,
+  getMyOrders,
+  payOrder,
+} from "@/lib/orders-api";
+import type { Review } from "@/lib/reviews";
+import { getMyReviews } from "@/lib/reviews-api";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const ORDER_FILTERS = [
   { value: "all", label: "All" },
+  { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
   { value: "dispatched", label: "Dispatched" },
   { value: "delivered", label: "Delivered" },
@@ -36,6 +53,22 @@ const ORDER_FILTERS = [
 ] as const;
 
 type OrderFilter = (typeof ORDER_FILTERS)[number]["value"];
+
+type BuyerOrdersData = {
+  orders: Order[];
+  reviews: Review[];
+};
+
+async function loadBuyerOrdersData(): Promise<BuyerOrdersData> {
+  const [orders, reviews] = await Promise.all([
+    getMyOrders(),
+    getMyReviews()
+      .then((data) => data.reviews)
+      .catch(() => [] as Review[]),
+  ]);
+
+  return { orders, reviews };
+}
 
 const browseAction = (
   <Link
@@ -59,9 +92,7 @@ function OrderThumbnail({
 }) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const baseClassName = "shrink-0 rounded-xl";
-  const showImage = Boolean(
-    order.image && failedImageUrl !== order.image
-  );
+  const showImage = Boolean(order.image && failedImageUrl !== order.image);
 
   if (showImage) {
     return (
@@ -113,9 +144,259 @@ function OrderTitle({ order }: { order: Order }) {
   );
 }
 
+type OrderActionButtonsProps = {
+  order: Order;
+  reviewed?: Review;
+  isExpanded: boolean;
+  isReviewing: boolean;
+  isPaying: boolean;
+  onToggleDetails: (orderId: string) => void;
+  onPay: (order: Order) => void;
+  onCancelRequest: (order: Order) => void;
+  onToggleReview: (orderId: string) => void;
+};
+
+function OrderActionButtons({
+  order,
+  reviewed,
+  isExpanded,
+  isReviewing,
+  isPaying,
+  onToggleDetails,
+  onPay,
+  onCancelRequest,
+  onToggleReview,
+}: OrderActionButtonsProps) {
+  const payable = isOrderPayable(order);
+  const cancellable = isOrderCancellable(order);
+  const reviewable = isOrderReviewable(order) && !reviewed;
+  const buttonClass = "h-8 rounded-lg px-3 text-xs";
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-expanded={isExpanded}
+        onClick={() => onToggleDetails(order._id)}
+        className={cn(buttonClass, focusRing)}
+      >
+        {isExpanded ? "Hide Timeline" : "Track Order"}
+      </Button>
+
+      {payable ? (
+        <Button
+          type="button"
+          size="sm"
+          disabled={isPaying}
+          onClick={() => onPay(order)}
+          className={cn(buttonClass, focusRing)}
+        >
+          {isPaying ? "Starting..." : "Pay Now"}
+        </Button>
+      ) : null}
+
+      {cancellable ? (
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={isPaying}
+          onClick={() => onCancelRequest(order)}
+          className={cn(buttonClass, focusRing)}
+        >
+          Cancel Order
+        </Button>
+      ) : null}
+
+      {reviewable ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onToggleReview(order._id)}
+          className={cn(buttonClass, focusRing)}
+        >
+          {isReviewing ? "Close Review" : "Write Review"}
+        </Button>
+      ) : null}
+
+      {reviewed ? (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-secondary/60 px-2.5 py-1 text-[0.65rem] font-semibold text-primary">
+          Reviewed
+          <StarRating value={reviewed.rating} size="sm" />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function OrderDetailsPanel({
+  order,
+  reviewed,
+  isReviewing,
+  onReviewSubmitted,
+  onReviewCancel,
+}: {
+  order: Order;
+  reviewed?: Review;
+  isReviewing: boolean;
+  onReviewSubmitted: () => void;
+  onReviewCancel: () => void;
+}) {
+  const reviewable = isOrderReviewable(order) && !reviewed;
+
+  return (
+    <div className="space-y-4">
+      <OrderTimeline order={order} />
+
+      {reviewed ? (
+        <div className="rounded-2xl border border-primary/15 bg-secondary/35 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-foreground">
+              Your review
+            </p>
+            <StarRating value={reviewed.rating} size="sm" showValue />
+          </div>
+          {reviewed.comment ? (
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {reviewed.comment}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isReviewing && reviewable ? (
+        <ReviewForm
+          orderId={order._id}
+          harvestTitle={order.batchTitle || order.cropName}
+          onSubmitted={onReviewSubmitted}
+          onCancel={onReviewCancel}
+        />
+      ) : null}
+
+      <dl className="grid gap-3 rounded-2xl border border-border/70 bg-background/60 p-4 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-[0.62rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Delivery address
+          </dt>
+          <dd className="mt-1 leading-6 text-foreground">
+            {order.deliveryAddress || "—"}
+            {order.deliveryDistrict ? `, ${order.deliveryDistrict}` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[0.62rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Contact phone
+          </dt>
+          <dd className="mt-1 leading-6 text-foreground">
+            {order.buyerPhone || "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[0.62rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Transaction ID
+          </dt>
+          <dd className="mt-1 font-mono text-xs leading-6 break-all text-foreground">
+            {order.tranId || "—"}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 export function BuyerOrdersView() {
-  const { state, retry } = useDashboardResource(getMyOrders, "orders");
+  const { state, retry, refresh } = useDashboardResource(
+    loadBuyerOrdersData,
+    "orders"
+  );
   const [activeFilter, setActiveFilter] = useState<OrderFilter>("all");
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [reviewingOrderId, setReviewingOrderId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  function handleToggleDetails(orderId: string) {
+    setExpandedOrderId((current) => (current === orderId ? null : orderId));
+  }
+
+  function handleToggleReview(orderId: string) {
+    setExpandedOrderId(orderId);
+    setReviewingOrderId((current) => (current === orderId ? null : orderId));
+  }
+
+  function handleReviewSubmitted() {
+    setReviewingOrderId(null);
+    refresh();
+  }
+
+  function handleReviewCancel() {
+    setReviewingOrderId(null);
+  }
+
+  async function handlePay(order: Order) {
+    if (payingOrderId) {
+      return;
+    }
+
+    setPayingOrderId(order._id);
+
+    try {
+      const result = await payOrder(order._id);
+      window.location.assign(result.gatewayPageUrl);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to start payment right now. Please try again.";
+      toast.error(message);
+      setPayingOrderId(null);
+    }
+  }
+
+  function handleCancelRequest(order: Order) {
+    setCancelError(null);
+    setCancelTarget(order);
+  }
+
+  async function handleConfirmCancel() {
+    if (!cancelTarget || isCancelling) {
+      return;
+    }
+
+    setIsCancelling(true);
+    setCancelError(null);
+
+    try {
+      await cancelOrder(cancelTarget._id);
+      toast.success("Order cancelled successfully.");
+      setCancelTarget(null);
+      setReviewingOrderId((current) =>
+        current === cancelTarget._id ? null : current
+      );
+      refresh();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to cancel this order. Please try again.";
+      setCancelError(message);
+      toast.error(message);
+    } finally {
+      setIsCancelling(false);
+    }
+  }
+
+  const reviewsByOrderId = new Map<string, Review>();
+  if (state.status === "success") {
+    for (const review of state.data.reviews) {
+      reviewsByOrderId.set(review.orderId, review);
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -140,24 +421,78 @@ export function BuyerOrdersView() {
 
       {state.status === "success" ? (
         <OrdersContent
-          orders={state.data}
+          orders={state.data.orders}
+          reviewsByOrderId={reviewsByOrderId}
           activeFilter={activeFilter}
           onFilterChange={setActiveFilter}
+          expandedOrderId={expandedOrderId}
+          reviewingOrderId={reviewingOrderId}
+          payingOrderId={payingOrderId}
+          onToggleDetails={handleToggleDetails}
+          onPay={handlePay}
+          onCancelRequest={handleCancelRequest}
+          onToggleReview={handleToggleReview}
+          onReviewSubmitted={handleReviewSubmitted}
+          onReviewCancel={handleReviewCancel}
         />
       ) : null}
+
+      <ConfirmActionDialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !isCancelling) {
+            setCancelTarget(null);
+            setCancelError(null);
+          }
+        }}
+        title="Cancel this order?"
+        description={
+          cancelTarget
+            ? `This will cancel your unpaid order for ${formatKg(cancelTarget.quantityKg)} of ${cancelTarget.cropName} (${formatCurrency(cancelTarget.totalAmount)}). You can place a new order later if the harvest is still open.`
+            : ""
+        }
+        confirmLabel="Cancel order"
+        cancelLabel="Keep order"
+        tone="destructive"
+        isPending={isCancelling}
+        error={cancelError}
+        onConfirm={() => void handleConfirmCancel()}
+      />
     </div>
   );
 }
 
-function OrdersContent({
-  orders,
-  activeFilter,
-  onFilterChange,
-}: {
+type OrdersContentProps = {
   orders: Order[];
+  reviewsByOrderId: Map<string, Review>;
   activeFilter: OrderFilter;
   onFilterChange: (filter: OrderFilter) => void;
-}) {
+  expandedOrderId: string | null;
+  reviewingOrderId: string | null;
+  payingOrderId: string | null;
+  onToggleDetails: (orderId: string) => void;
+  onPay: (order: Order) => void;
+  onCancelRequest: (order: Order) => void;
+  onToggleReview: (orderId: string) => void;
+  onReviewSubmitted: () => void;
+  onReviewCancel: () => void;
+};
+
+function OrdersContent({
+  orders,
+  reviewsByOrderId,
+  activeFilter,
+  onFilterChange,
+  expandedOrderId,
+  reviewingOrderId,
+  payingOrderId,
+  onToggleDetails,
+  onPay,
+  onCancelRequest,
+  onToggleReview,
+  onReviewSubmitted,
+  onReviewCancel,
+}: OrdersContentProps) {
   if (orders.length === 0) {
     return (
       <DashboardStatePanel
@@ -234,7 +569,11 @@ function OrdersContent({
           })}
         </div>
 
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-sm text-muted-foreground"
+        >
           Showing {filteredOrders.length} of {orders.length}{" "}
           {orders.length === 1 ? "order" : "orders"}
         </p>
@@ -262,7 +601,7 @@ function OrdersContent({
             className="card-surface hidden overflow-hidden rounded-[1.5rem] border border-border/80 shadow-md shadow-primary/5 lg:block"
           >
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
+              <table className="w-full min-w-[66rem] border-collapse text-left text-sm">
                 <caption className="sr-only">
                   Your harvest pre-orders
                 </caption>
@@ -295,50 +634,84 @@ function OrdersContent({
                     <th scope="col" className="px-5 py-3.5 font-semibold">
                       Payment status
                     </th>
+                    <th scope="col" className="px-5 py-3.5 font-semibold">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.map((order) => (
-                    <tr
-                      key={order._id}
-                      className="border-t border-border/80 align-middle transition-colors hover:bg-muted/20"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <OrderThumbnail
-                            order={order}
-                            className="size-14"
-                          />
-                          <div className="min-w-0">
-                            <OrderTitle order={order} />
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {order.cropName}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-sm text-foreground">
-                        {order.farmName || "—"}
-                      </td>
-                      <td className="px-5 py-4 text-right font-medium whitespace-nowrap text-foreground">
-                        {formatKg(order.quantityKg)}
-                      </td>
-                      <td className="px-5 py-4 text-right font-semibold whitespace-nowrap text-foreground">
-                        {formatCurrency(order.totalAmount)}
-                      </td>
-                      <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
-                        {formatHarvestDate(order.harvestDate)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <OrderStatusBadge status={order.status} />
-                      </td>
-                      <td className="px-5 py-4">
-                        <OrderPaymentStatusBadge
-                          status={order.paymentStatus}
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredOrders.map((order) => {
+                    const isExpanded = expandedOrderId === order._id;
+                    const reviewed = reviewsByOrderId.get(order._id);
+
+                    return (
+                      <Fragment key={order._id}>
+                        <tr className="border-t border-border/80 align-middle transition-colors hover:bg-muted/20">
+                          <td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              <OrderThumbnail
+                                order={order}
+                                className="size-14"
+                              />
+                              <div className="min-w-0">
+                                <OrderTitle order={order} />
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                  {order.cropName}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-5 py-4 text-sm text-foreground">
+                            {order.farmName || "—"}
+                          </td>
+                          <td className="px-5 py-4 text-right font-medium whitespace-nowrap text-foreground">
+                            {formatKg(order.quantityKg)}
+                          </td>
+                          <td className="px-5 py-4 text-right font-semibold whitespace-nowrap text-foreground">
+                            {formatCurrency(order.totalAmount)}
+                          </td>
+                          <td className="px-5 py-4 text-sm whitespace-nowrap text-muted-foreground">
+                            {formatHarvestDate(order.harvestDate)}
+                          </td>
+                          <td className="px-5 py-4">
+                            <OrderStatusBadge status={order.status} />
+                          </td>
+                          <td className="px-5 py-4">
+                            <OrderPaymentStatusBadge
+                              status={order.paymentStatus}
+                            />
+                          </td>
+                          <td className="px-5 py-4">
+                            <OrderActionButtons
+                              order={order}
+                              reviewed={reviewed}
+                              isExpanded={isExpanded}
+                              isReviewing={reviewingOrderId === order._id}
+                              isPaying={payingOrderId === order._id}
+                              onToggleDetails={onToggleDetails}
+                              onPay={onPay}
+                              onCancelRequest={onCancelRequest}
+                              onToggleReview={onToggleReview}
+                            />
+                          </td>
+                        </tr>
+
+                        {isExpanded ? (
+                          <tr className="border-t border-border/60 bg-muted/15">
+                            <td colSpan={8} className="px-5 pt-2 pb-5">
+                              <OrderDetailsPanel
+                                order={order}
+                                reviewed={reviewed}
+                                isReviewing={reviewingOrderId === order._id}
+                                onReviewSubmitted={onReviewSubmitted}
+                                onReviewCancel={onReviewCancel}
+                              />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -346,60 +719,91 @@ function OrdersContent({
 
           <section aria-label="Orders list" className="lg:hidden">
             <ul className="space-y-4">
-              {filteredOrders.map((order) => (
-                <li key={order._id}>
-                  <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
-                    <div className="flex items-start gap-3">
-                      <OrderThumbnail order={order} className="size-16" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                          {order.cropName}
-                        </p>
-                        <div className="mt-1 text-base leading-snug">
-                          <OrderTitle order={order} />
+              {filteredOrders.map((order) => {
+                const isExpanded = expandedOrderId === order._id;
+                const reviewed = reviewsByOrderId.get(order._id);
+
+                return (
+                  <li key={order._id}>
+                    <article className="card-surface rounded-2xl border border-border/80 p-4 shadow-sm">
+                      <div className="flex items-start gap-3">
+                        <OrderThumbnail order={order} className="size-16" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                            {order.cropName}
+                          </p>
+                          <div className="mt-1 text-base leading-snug">
+                            <OrderTitle order={order} />
+                          </div>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {order.farmName || "Farm name unavailable"}
+                          </p>
                         </div>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {order.farmName || "Farm name unavailable"}
-                        </p>
                       </div>
-                    </div>
 
-                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/35 p-3 text-sm">
-                      <div>
-                        <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                          Quantity
-                        </dt>
-                        <dd className="mt-1 font-semibold text-foreground">
-                          {formatKg(order.quantityKg)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                          Total amount
-                        </dt>
-                        <dd className="mt-1 font-semibold text-foreground">
-                          {formatCurrency(order.totalAmount)}
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                          Harvest date
-                        </dt>
-                        <dd className="mt-1 text-foreground">
-                          {formatHarvestDate(order.harvestDate)}
-                        </dd>
-                      </div>
-                    </dl>
+                      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/35 p-3 text-sm">
+                        <div>
+                          <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                            Quantity
+                          </dt>
+                          <dd className="mt-1 font-semibold text-foreground">
+                            {formatKg(order.quantityKg)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                            Total amount
+                          </dt>
+                          <dd className="mt-1 font-semibold text-foreground">
+                            {formatCurrency(order.totalAmount)}
+                          </dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-[0.65rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                            Harvest date
+                          </dt>
+                          <dd className="mt-1 text-foreground">
+                            {formatHarvestDate(order.harvestDate)}
+                          </dd>
+                        </div>
+                      </dl>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <OrderStatusBadge status={order.status} />
-                      <OrderPaymentStatusBadge
-                        status={order.paymentStatus}
-                      />
-                    </div>
-                  </article>
-                </li>
-              ))}
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <OrderStatusBadge status={order.status} />
+                        <OrderPaymentStatusBadge
+                          status={order.paymentStatus}
+                        />
+                      </div>
+
+                      <div className="mt-4">
+                        <OrderActionButtons
+                          order={order}
+                          reviewed={reviewed}
+                          isExpanded={isExpanded}
+                          isReviewing={reviewingOrderId === order._id}
+                          isPaying={payingOrderId === order._id}
+                          onToggleDetails={onToggleDetails}
+                          onPay={onPay}
+                          onCancelRequest={onCancelRequest}
+                          onToggleReview={onToggleReview}
+                        />
+                      </div>
+
+                      {isExpanded ? (
+                        <div className="mt-4">
+                          <OrderDetailsPanel
+                            order={order}
+                            reviewed={reviewed}
+                            isReviewing={reviewingOrderId === order._id}
+                            onReviewSubmitted={onReviewSubmitted}
+                            onReviewCancel={onReviewCancel}
+                          />
+                        </div>
+                      ) : null}
+                    </article>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </>

@@ -9,6 +9,7 @@ const footerFocusRing =
 const quickLinks = [
   { label: "Home", href: "/" },
   { label: "Harvest Batches", href: "/batches" },
+  { label: "Harvest Calendar", href: "/harvest-calendar" },
   { label: "AI Harvest Assistant", href: "/ai-assistant" },
   { label: "About", href: "/about" },
   { label: "Login", href: "/login" },

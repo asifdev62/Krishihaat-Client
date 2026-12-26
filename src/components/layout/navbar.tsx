@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { cn } from "cn";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import {
   useAuth,
   type AuthUser,
@@ -16,6 +17,7 @@ import { getRoleDashboardPath, ROLE_LABELS } from "@/lib/auth-roles";
 const navItems = [
   { label: "Home", href: "/" },
   { label: "Harvest Batches", href: "/batches" },
+  { label: "Harvest Calendar", href: "/harvest-calendar" },
   { label: "AI Assistant", href: "/ai-assistant" },
   { label: "About", href: "/about" },
 ] as const;
@@ -584,14 +586,17 @@ export function Navbar() {
               className="size-9 animate-pulse rounded-full bg-muted"
             />
           ) : user ? (
-            <AccountMenu
-              user={user}
-              idPrefix="desktop"
-              isSigningOut={isSigningOut}
-              signOutError={signOutError}
-              onSignOut={handleSignOut}
-              onNavigate={closeMenu}
-            />
+            <>
+              <NotificationBell idPrefix="desktop" />
+              <AccountMenu
+                user={user}
+                idPrefix="desktop"
+                isSigningOut={isSigningOut}
+                signOutError={signOutError}
+                onSignOut={handleSignOut}
+                onNavigate={closeMenu}
+              />
+            </>
           ) : (
             <>
               <Link
@@ -626,15 +631,18 @@ export function Navbar() {
               className="size-9 animate-pulse rounded-full bg-muted"
             />
           ) : user ? (
-            <AccountMenu
-              user={user}
-              idPrefix="mobile"
-              compact
-              isSigningOut={isSigningOut}
-              signOutError={signOutError}
-              onSignOut={handleSignOut}
-              onNavigate={closeMenu}
-            />
+            <>
+              <NotificationBell idPrefix="mobile" />
+              <AccountMenu
+                user={user}
+                idPrefix="mobile"
+                compact
+                isSigningOut={isSigningOut}
+                signOutError={signOutError}
+                onSignOut={handleSignOut}
+                onNavigate={closeMenu}
+              />
+            </>
           ) : null}
 
           <button

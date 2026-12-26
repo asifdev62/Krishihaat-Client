@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "cn";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { ROLE_LABELS, type UserRole } from "@/lib/auth-roles";
@@ -547,6 +548,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <DashboardIcon name="home" className="size-4" />
               <span className="hidden md:inline">Back to Home</span>
             </Link>
+
+            {!isPending && user ? (
+              <NotificationBell idPrefix="dashboard" />
+            ) : null}
 
             {isPending ? (
               <div

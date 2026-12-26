@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
+import { StarRating } from "@/components/reviews/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -143,9 +144,17 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
         </div>
 
         <CardContent className="flex flex-1 flex-col p-5">
-          <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-            {batch.cropName}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+              {batch.cropName}
+            </p>
+            {batch.totalReviews && batch.totalReviews > 0 ? (
+              <StarRating
+                value={batch.averageRating ?? 0}
+                count={batch.totalReviews}
+              />
+            ) : null}
+          </div>
 
           <h3 className="mt-1.5 line-clamp-2 min-h-[3.25rem] font-heading text-xl leading-snug font-semibold tracking-tight text-primary">
             <Link
