@@ -104,8 +104,8 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
       whileHover={reduceMotion ? undefined : { y: -4 }}
       className="h-full"
     >
-      <Card className="group/card h-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-0 shadow-sm ring-0 transition-shadow hover:shadow-md">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+      <Card className="group/card h-full gap-0 overflow-hidden rounded-xl border border-border/80 bg-card p-0 shadow-sm ring-0 transition-shadow hover:shadow-md">
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
           {batch.image ? (
             // Batch images are arbitrary remote URLs supplied by the backend.
             // eslint-disable-next-line @next/next/no-img-element
@@ -120,7 +120,7 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
             <div
               role="img"
               aria-label={`No image available for ${batch.title}`}
-              className="flex h-full w-full items-center justify-center bg-muted text-sm text-muted-foreground"
+              className="flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground"
             >
               No image available
             </div>
@@ -128,7 +128,7 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
 
           <Badge
             variant="secondary"
-            className="absolute top-3 left-3 h-6 border border-border/60 bg-background/90 px-2.5 text-[0.68rem] font-semibold tracking-[0.12em] text-primary uppercase shadow-sm backdrop-blur-sm"
+            className="absolute top-2 left-2 h-5 border border-border/60 bg-background/90 px-2 text-[0.6rem] font-semibold tracking-[0.1em] text-primary uppercase shadow-sm backdrop-blur-sm"
           >
             {batch.category}
           </Badge>
@@ -136,27 +136,28 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
           {soldOut ? (
             <Badge
               variant="destructive"
-              className="absolute top-3 right-3 h-6 border border-destructive/20 bg-background/95 px-2.5 text-[0.68rem] font-semibold tracking-[0.12em] uppercase shadow-sm"
+              className="absolute top-2 right-2 h-5 border border-destructive/20 bg-background/95 px-2 text-[0.6rem] font-semibold tracking-[0.1em] uppercase shadow-sm"
             >
               Sold Out
             </Badge>
           ) : null}
         </div>
 
-        <CardContent className="flex flex-1 flex-col p-5">
+        <CardContent className="flex flex-1 flex-col p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="truncate text-[0.6rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
               {batch.cropName}
             </p>
             {batch.totalReviews && batch.totalReviews > 0 ? (
               <StarRating
                 value={batch.averageRating ?? 0}
                 count={batch.totalReviews}
+                size="sm"
               />
             ) : null}
           </div>
 
-          <h3 className="mt-1.5 line-clamp-2 min-h-[3.25rem] font-heading text-xl leading-snug font-semibold tracking-tight text-primary">
+          <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] font-heading text-base leading-snug font-semibold tracking-tight text-primary">
             <Link
               href={detailsHref}
               className={cn("rounded-sm hover:underline", focusRing)}
@@ -165,70 +166,64 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
             </Link>
           </h3>
 
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="min-w-0">
-              <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                District
-              </dt>
-              <dd className="mt-1 flex items-start gap-1.5 font-medium text-foreground">
-                <LocationIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">{batch.district}</span>
+          <dl className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <div className="inline-flex min-w-0 items-center gap-1">
+              <dt className="sr-only">District</dt>
+              <LocationIcon className="size-3.5 shrink-0 text-primary" />
+              <dd className="truncate font-medium text-foreground">
+                {batch.district}
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                Harvest date
-              </dt>
-              <dd className="mt-1 flex items-start gap-1.5 font-medium text-foreground">
-                <CalendarIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-                <time dateTime={batch.harvestDate} className="min-w-0 break-words">
+            <div className="inline-flex min-w-0 items-center gap-1">
+              <dt className="sr-only">Harvest date</dt>
+              <CalendarIcon className="size-3.5 shrink-0 text-primary" />
+              <dd className="truncate font-medium text-foreground">
+                <time dateTime={batch.harvestDate}>
                   {formatHarvestDate(batch.harvestDate)}
                 </time>
               </dd>
             </div>
           </dl>
 
-          <div className="mt-4 rounded-xl border border-border/70 bg-muted/50 p-3.5">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                  Price per kg
-                </p>
-                <p className="mt-0.5 font-heading text-xl leading-none font-semibold text-primary">
-                  {formatCurrency(batch.pricePerKg)}
-                  <span className="font-sans text-xs font-normal text-muted-foreground">
-                    {" "}
-                    / kg
-                  </span>
-                </p>
-              </div>
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/45 px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-[0.58rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                Price per kg
+              </p>
+              <p className="mt-0.5 font-heading text-base leading-none font-semibold text-primary">
+                {formatCurrency(batch.pricePerKg)}
+                <span className="font-sans text-[0.65rem] font-normal text-muted-foreground">
+                  {" "}
+                  / kg
+                </span>
+              </p>
+            </div>
 
-              <div className="text-right">
-                <p className="text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                  Available
-                </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-sm font-semibold",
-                    soldOut ? "text-destructive" : "text-foreground"
-                  )}
-                >
-                  {soldOut ? "0 kg" : formatKg(batch.availableKg)}
-                </p>
-              </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[0.58rem] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                Available
+              </p>
+              <p
+                className={cn(
+                  "mt-0.5 text-xs font-semibold",
+                  soldOut ? "text-destructive" : "text-foreground"
+                )}
+              >
+                {soldOut ? "0 kg" : formatKg(batch.availableKg)}
+              </p>
             </div>
           </div>
 
-          <div className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
-            <FarmIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-            <span className="min-w-0 break-words">
+          <div className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <FarmIcon className="size-3.5 shrink-0 text-primary" />
+            <span className="min-w-0 truncate">
               <span className="sr-only">Farm: </span>
               {batch.farmName}
             </span>
           </div>
 
-          <div className="mt-auto pt-5">
+          <div className="mt-auto pt-3">
             <Link
               href={detailsHref}
               aria-label={`View details for ${batch.title}`}
@@ -238,7 +233,7 @@ export function BatchCard({ batch, index = 0, priority = false }: BatchCardProps
                   size: "lg",
                 }),
                 focusRing,
-                "h-10 w-full px-4 text-sm"
+                "h-9 w-full rounded-lg px-3 text-xs"
               )}
             >
               View Details

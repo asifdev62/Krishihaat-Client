@@ -8,25 +8,27 @@ export function BatchGridSkeleton({ count = 6 }: BatchGridSkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
     >
       {Array.from({ length: count }, (_, index) => (
         <Card
           key={index}
-          className="h-full gap-0 overflow-hidden rounded-2xl border border-border/80 bg-card p-0 ring-0"
+          className="h-full gap-0 overflow-hidden rounded-xl border border-border/80 bg-card p-0 ring-0"
         >
-          <div className="aspect-[4/3] w-full animate-pulse bg-muted" />
-          <div className="flex flex-1 flex-col p-5">
-            <div className="h-3 w-20 animate-pulse rounded bg-muted" />
-            <div className="mt-2.5 h-6 w-4/5 animate-pulse rounded bg-muted" />
-            <div className="mt-2 h-6 w-3/5 animate-pulse rounded bg-muted" />
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="h-10 animate-pulse rounded bg-muted" />
-              <div className="h-10 animate-pulse rounded bg-muted" />
+          <div className="aspect-[16/9] w-full animate-pulse bg-muted" />
+          <div className="flex flex-1 flex-col p-3.5">
+            <div className="h-2.5 w-16 animate-pulse rounded bg-muted" />
+            <div className="mt-2 h-5 w-4/5 animate-pulse rounded bg-muted" />
+            <div className="mt-1.5 h-5 w-3/5 animate-pulse rounded bg-muted" />
+            <div className="mt-3 flex gap-3">
+              <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
             </div>
-            <div className="mt-4 h-20 animate-pulse rounded-xl bg-muted" />
-            <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="mt-5 h-10 w-full animate-pulse rounded-lg bg-muted" />
+            <div className="mt-3 h-14 animate-pulse rounded-lg bg-muted" />
+            <div className="mt-2.5 h-3.5 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="mt-auto pt-3">
+              <div className="h-9 w-full animate-pulse rounded-lg bg-muted" />
+            </div>
           </div>
         </Card>
       ))}
