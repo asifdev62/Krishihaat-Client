@@ -519,9 +519,9 @@ function ProfileContent({ user }: { user: AuthUser }) {
         </div>
 
         <CardContent className="relative px-5 pb-5 sm:px-7 sm:pb-6">
-          <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
-              <div className="relative w-fit">
+              <div className="relative -mt-12 w-fit sm:-mt-14">
                 <ProfileAvatar
                   image={form.image || null}
                   name={user.name}
